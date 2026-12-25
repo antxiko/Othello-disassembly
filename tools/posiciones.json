@@ -1,0 +1,54 @@
+[
+{
+"vacias": 15,
+"tablero": "......OO..OOOOOO.OOOOOOO..OOOOOO..OOOOOO.XXXXXOO.OOOOOOOOOOOOOOO",
+"ganan": [
+"a6"
+],
+"juega": {
+"2": "a6",
+"4": "a7",
+"6": "a7",
+"8": "a7"
+}
+},
+{
+"vacias": 15,
+"tablero": "..OOOOOOOOO.OOO.OOOOOOO..XOOOOOOOXOOOOOOOX.OOOO.OX.OOOO....OOO..",
+"ganan": [
+"b8"
+],
+"juega": {
+"2": "b8",
+"4": "a4",
+"6": "a4",
+"8": "a4"
+}
+},
+{
+"vacias": 15,
+"tablero": ".OOOOOOOOOOOOOOO.O.OOOOOOXOOOOOO.X.OOOO.OXOOOOOX.X..OO.X....OO.X",
+"ganan": [
+"b8"
+],
+"juega": {
+"2": "b8",
+"4": "a8",
+"6": "a8",
+"8": "a8"
+}
+},
+{
+"vacias": 16,
+"tablero": "OO.OOOO..OOOOOOO..OOOOOO.OOOOOOO.OOOOOOO..OXXXOO.O.O.OOO....OOOO",
+"ganan": [
+"e7"
+],
+"juega": {
+"2": "e7",
+"4": "c7",
+"6": "c7",
+"8": "c7"
+}
+}
+]

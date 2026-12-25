@@ -1,0 +1,104 @@
+# Puntos de entrada que el trazado NO puede deducir solo.
+0x4010   # INIT, de la cabecera
+0x4057   # H.TIMI: 0x4135 escribe ahi `jp 4057`
+0x4072   # lo mete 0x4057 en la pila como direccion de vuelta de la interrupcion (ld bc,4072)
+0x4150   # destino del `jp` de 0xE1FA, puesto en 0x410E
+0x41A5   # destino del `jp` de 0xE1F1, puesto en 0x4114
+0x54D1   # destino del `jp` de 0xE1F1 durante la partida, puesto en 0x42D3
+0x5591   # destino del `jp` de 0xE1FA durante la partida, puesto en 0x42D9
+0xA126   # trampolin de 0xE256 (pone ficha del color +1, clase de casilla 0x00): tabla 0xACF9 copiada a RAM en 0x9D64
+0xA142   # trampolin de 0xE25B (pone ficha del color +1, clase de casilla 0x05): tabla 0xACF9 copiada a RAM en 0x9D64
+0xA165   # trampolin de 0xE260 (pone ficha del color +1, clase de casilla 0x0A): tabla 0xACF9 copiada a RAM en 0x9D64
+0xA0CD   # trampolin de 0xE265 (pone ficha del color +1, clase de casilla 0x0F): tabla 0xACF9 copiada a RAM en 0x9D64
+0xA16A   # trampolin de 0xE26A (pone ficha del color +1, clase de casilla 0x14): tabla 0xACF9 copiada a RAM en 0x9D64
+0xA18E   # trampolin de 0xE26F (pone ficha del color +1, clase de casilla 0x19): tabla 0xACF9 copiada a RAM en 0x9D64
+0xA0D2   # trampolin de 0xE274 (pone ficha del color +1, clase de casilla 0x1E): tabla 0xACF9 copiada a RAM en 0x9D64
+0xA102   # trampolin de 0xE279 (pone ficha del color +1, clase de casilla 0x23): tabla 0xACF9 copiada a RAM en 0x9D64
+0xA0BA   # trampolin de 0xE27E (pone ficha del color +1, clase de casilla 0x28): tabla 0xACF9 copiada a RAM en 0x9D64
+0xA22C   # trampolin de 0xE283 (cuenta la ultima ficha +1, clase de casilla 0x00): tabla 0xACF9 copiada a RAM en 0x9D64
+0xA248   # trampolin de 0xE288 (cuenta la ultima ficha +1, clase de casilla 0x05): tabla 0xACF9 copiada a RAM en 0x9D64
+0xA259   # trampolin de 0xE28D (cuenta la ultima ficha +1, clase de casilla 0x0A): tabla 0xACF9 copiada a RAM en 0x9D64
+0xA1EA   # trampolin de 0xE292 (cuenta la ultima ficha +1, clase de casilla 0x0F): tabla 0xACF9 copiada a RAM en 0x9D64
+0xA25E   # trampolin de 0xE297 (cuenta la ultima ficha +1, clase de casilla 0x14): tabla 0xACF9 copiada a RAM en 0x9D64
+0xA26F   # trampolin de 0xE29C (cuenta la ultima ficha +1, clase de casilla 0x19): tabla 0xACF9 copiada a RAM en 0x9D64
+0xA1EF   # trampolin de 0xE2A1 (cuenta la ultima ficha +1, clase de casilla 0x1E): tabla 0xACF9 copiada a RAM en 0x9D64
+0xA20C   # trampolin de 0xE2A6 (cuenta la ultima ficha +1, clase de casilla 0x23): tabla 0xACF9 copiada a RAM en 0x9D64
+0xA1D7   # trampolin de 0xE2AB (cuenta la ultima ficha +1, clase de casilla 0x28): tabla 0xACF9 copiada a RAM en 0x9D64
+0xA30E   # trampolin de 0xE2B0 (pone ficha del color -1, clase de casilla 0x00): tabla 0xACF9 copiada a RAM en 0x9D64
+0xA32A   # trampolin de 0xE2B5 (pone ficha del color -1, clase de casilla 0x05): tabla 0xACF9 copiada a RAM en 0x9D64
+0xA34D   # trampolin de 0xE2BA (pone ficha del color -1, clase de casilla 0x0A): tabla 0xACF9 copiada a RAM en 0x9D64
+0xA2B5   # trampolin de 0xE2BF (pone ficha del color -1, clase de casilla 0x0F): tabla 0xACF9 copiada a RAM en 0x9D64
+0xA352   # trampolin de 0xE2C4 (pone ficha del color -1, clase de casilla 0x14): tabla 0xACF9 copiada a RAM en 0x9D64
+0xA376   # trampolin de 0xE2C9 (pone ficha del color -1, clase de casilla 0x19): tabla 0xACF9 copiada a RAM en 0x9D64
+0xA2BA   # trampolin de 0xE2CE (pone ficha del color -1, clase de casilla 0x1E): tabla 0xACF9 copiada a RAM en 0x9D64
+0xA2EA   # trampolin de 0xE2D3 (pone ficha del color -1, clase de casilla 0x23): tabla 0xACF9 copiada a RAM en 0x9D64
+0xA2A2   # trampolin de 0xE2D8 (pone ficha del color -1, clase de casilla 0x28): tabla 0xACF9 copiada a RAM en 0x9D64
+0xA3FF   # trampolin de 0xE2DD (cuenta la ultima ficha -1, clase de casilla 0x00): tabla 0xACF9 copiada a RAM en 0x9D64
+0xA41B   # trampolin de 0xE2E2 (cuenta la ultima ficha -1, clase de casilla 0x05): tabla 0xACF9 copiada a RAM en 0x9D64
+0xA42C   # trampolin de 0xE2E7 (cuenta la ultima ficha -1, clase de casilla 0x0A): tabla 0xACF9 copiada a RAM en 0x9D64
+0xA3D3   # trampolin de 0xE2EC (cuenta la ultima ficha -1, clase de casilla 0x0F): tabla 0xACF9 copiada a RAM en 0x9D64
+0xA431   # trampolin de 0xE2F1 (cuenta la ultima ficha -1, clase de casilla 0x14): tabla 0xACF9 copiada a RAM en 0x9D64
+0xA442   # trampolin de 0xE2F6 (cuenta la ultima ficha -1, clase de casilla 0x19): tabla 0xACF9 copiada a RAM en 0x9D64
+0xA3D8   # trampolin de 0xE2FB (cuenta la ultima ficha -1, clase de casilla 0x1E): tabla 0xACF9 copiada a RAM en 0x9D64
+0xA475   # trampolin de 0xE200 (cuenta la ultima ficha -1, clase de casilla 0x23): tabla 0xACF9 copiada a RAM en 0x9D64
+0xA3C0   # trampolin de 0xE205 (cuenta la ultima ficha -1, clase de casilla 0x28): tabla 0xACF9 copiada a RAM en 0x9D64
+0x415F   # resto sin llamar: ninguna instruccion viva lleva aqui; se desensambla para leerlo
+0x41BB   # resto sin llamar: ninguna instruccion viva lleva aqui; se desensambla para leerlo
+0x41EE   # resto sin llamar: ninguna instruccion viva lleva aqui; se desensambla para leerlo
+0x4248   # resto sin llamar: ninguna instruccion viva lleva aqui; se desensambla para leerlo
+0x425E   # resto sin llamar: ninguna instruccion viva lleva aqui; se desensambla para leerlo
+0x4338   # resto sin llamar: ninguna instruccion viva lleva aqui; se desensambla para leerlo
+0x4355   # resto sin llamar: ninguna instruccion viva lleva aqui; se desensambla para leerlo
+0x4368   # resto sin llamar: ninguna instruccion viva lleva aqui; se desensambla para leerlo
+0x43A6   # resto sin llamar: ninguna instruccion viva lleva aqui; se desensambla para leerlo
+0x454D   # resto sin llamar: ninguna instruccion viva lleva aqui; se desensambla para leerlo
+0x48B6   # resto sin llamar: ninguna instruccion viva lleva aqui; se desensambla para leerlo
+0x4AD3   # resto sin llamar: ninguna instruccion viva lleva aqui; se desensambla para leerlo
+0x4BFE   # resto sin llamar: ninguna instruccion viva lleva aqui; se desensambla para leerlo
+0x4C09   # resto sin llamar: ninguna instruccion viva lleva aqui; se desensambla para leerlo
+0x539B   # resto sin llamar: ninguna instruccion viva lleva aqui; se desensambla para leerlo
+0x552A   # resto sin llamar: ninguna instruccion viva lleva aqui; se desensambla para leerlo
+0x588C   # resto sin llamar: ninguna instruccion viva lleva aqui; se desensambla para leerlo
+0x58A3   # resto sin llamar: ninguna instruccion viva lleva aqui; se desensambla para leerlo
+0x5922   # resto sin llamar: ninguna instruccion viva lleva aqui; se desensambla para leerlo
+0x594C   # resto sin llamar: ninguna instruccion viva lleva aqui; se desensambla para leerlo
+0x5972   # resto sin llamar: ninguna instruccion viva lleva aqui; se desensambla para leerlo
+0x5978   # resto sin llamar: ninguna instruccion viva lleva aqui; se desensambla para leerlo
+0x597D   # resto sin llamar: ninguna instruccion viva lleva aqui; se desensambla para leerlo
+0x59A2   # resto sin llamar: ninguna instruccion viva lleva aqui; se desensambla para leerlo
+0x59ED   # resto sin llamar: ninguna instruccion viva lleva aqui; se desensambla para leerlo
+0x5A3A   # resto sin llamar: ninguna instruccion viva lleva aqui; se desensambla para leerlo
+0x5A41   # resto sin llamar: ninguna instruccion viva lleva aqui; se desensambla para leerlo
+0x5A8A   # resto sin llamar: ninguna instruccion viva lleva aqui; se desensambla para leerlo
+0x5AA8   # resto sin llamar: ninguna instruccion viva lleva aqui; se desensambla para leerlo
+0x5AAF   # resto sin llamar: ninguna instruccion viva lleva aqui; se desensambla para leerlo
+0x5AB6   # resto sin llamar: ninguna instruccion viva lleva aqui; se desensambla para leerlo
+0x5ABC   # resto sin llamar: ninguna instruccion viva lleva aqui; se desensambla para leerlo
+0x5AC2   # resto sin llamar: ninguna instruccion viva lleva aqui; se desensambla para leerlo
+0x5ACE   # resto sin llamar: ninguna instruccion viva lleva aqui; se desensambla para leerlo
+0x5B12   # resto sin llamar: ninguna instruccion viva lleva aqui; se desensambla para leerlo
+0x5B27   # resto sin llamar: ninguna instruccion viva lleva aqui; se desensambla para leerlo
+0x5B28   # resto sin llamar: ninguna instruccion viva lleva aqui; se desensambla para leerlo
+0x5CBC   # resto sin llamar: ninguna instruccion viva lleva aqui; se desensambla para leerlo
+0x5E2D   # resto sin llamar: ninguna instruccion viva lleva aqui; se desensambla para leerlo
+0x5F70   # resto sin llamar: ninguna instruccion viva lleva aqui; se desensambla para leerlo
+0x5F97   # resto sin llamar: ninguna instruccion viva lleva aqui; se desensambla para leerlo
+0x7020   # resto sin llamar: ninguna instruccion viva lleva aqui; se desensambla para leerlo
+0x7030   # resto sin llamar: ninguna instruccion viva lleva aqui; se desensambla para leerlo
+0x7040   # resto sin llamar: ninguna instruccion viva lleva aqui; se desensambla para leerlo
+0x7186   # resto sin llamar: ninguna instruccion viva lleva aqui; se desensambla para leerlo
+0x727B   # resto sin llamar: ninguna instruccion viva lleva aqui; se desensambla para leerlo
+0x7308   # resto sin llamar: ninguna instruccion viva lleva aqui; se desensambla para leerlo
+0x7342   # resto sin llamar: ninguna instruccion viva lleva aqui; se desensambla para leerlo
+0x741E   # resto sin llamar: ninguna instruccion viva lleva aqui; se desensambla para leerlo
+0x7428   # resto sin llamar: ninguna instruccion viva lleva aqui; se desensambla para leerlo
+0x7491   # resto sin llamar: ninguna instruccion viva lleva aqui; se desensambla para leerlo
+0x74A5   # resto sin llamar: ninguna instruccion viva lleva aqui; se desensambla para leerlo
+0x74B4   # resto sin llamar: ninguna instruccion viva lleva aqui; se desensambla para leerlo
+0x74BE   # resto sin llamar: ninguna instruccion viva lleva aqui; se desensambla para leerlo
+0x74CC   # resto sin llamar: ninguna instruccion viva lleva aqui; se desensambla para leerlo
+0x7C23   # resto sin llamar: ninguna instruccion viva lleva aqui; se desensambla para leerlo
+0x9D15   # resto sin llamar: ninguna instruccion viva lleva aqui; se desensambla para leerlo
+0x9D18   # resto sin llamar: ninguna instruccion viva lleva aqui; se desensambla para leerlo
+0x9D1B   # resto sin llamar: ninguna instruccion viva lleva aqui; se desensambla para leerlo
+0x9D29   # resto sin llamar: ninguna instruccion viva lleva aqui; se desensambla para leerlo

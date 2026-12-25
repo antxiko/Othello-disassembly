@@ -1,0 +1,5754 @@
+B 0x4000 ===== CABECERA Y ARRANQUE =====
+D 0x4000 0x4010 cabecera  "AB", la direccion de INIT (0x4010) y, en 0x400F, un 5A: la marca con la que el juego se reconoce a si mismo entre las ranuras
+F 0x4000 2,w1,11,1
+L 0x4010 arranque  INIT. Busca en que ranura esta el cartucho para encender tambien su segunda mitad (0x8000)
+C 0x4010 nada de interrupciones mientras se cambian ranuras
+C 0x4011 empieza por la ranura primaria 0
+L 0x4012 mira_primaria
+C 0x4012 E guarda la ranura que se prueba
+C 0x4013 EXPTBL: que ranuras primarias estan ampliadas
+C 0x4019 la entrada de esta ranura
+C 0x401B 0x80 = ampliada, con cuatro subranuras
+C 0x401E no lo esta: se prueba entera
+C 0x4020 bit 7: asi se pide una subranura a la BIOS
+L 0x4022 mira_subranura
+C 0x4022 la ranura, a salvo: RDSLT la pisa
+C 0x4023 el byte 5A de la cabecera, no el "AB" que tiene cualquier cartucho
+C 0x4029 es el nuestro?
+C 0x402B si: ya se sabe donde esta
+C 0x402D A, otra vez
+C 0x402E la subranura va en los bits 2 y 3
+C 0x4030 se han probado las cuatro?
+C 0x4034 si: fuera las marcas de subranura
+C 0x4036 y el arrastre de la cuenta
+C 0x4038 a la primaria siguiente
+L 0x403A mira_sin_ampliar
+C 0x403A A, a salvo
+C 0x403B la misma marca
+C 0x4043 encontrado
+C 0x4045 A, otra vez
+L 0x4046 primaria_siguiente
+C 0x4047 van cuatro?
+C 0x404B no aparece en ninguna: sigue adelante sin tocar nada
+L 0x404D enciende_pagina_2
+C 0x404D la ranura donde ha aparecido
+C 0x404E la pagina 0x8000-0xBFFF
+C 0x4051 la segunda mitad del cartucho, a la vista
+L 0x4054 al_titulo
+C 0x4054 por encima del gancho de la interrupcion
+B 0x4057 ===== LA INTERRUPCION, EN DOS PASOS =====
+L 0x4057 gancho_timi  H.TIMI. No hace el trabajo dentro de la interrupcion: cambia la direccion de vuelta guardada en la pila para que se haga justo al salir de la BIOS
+C 0x4057 sin otra interrupcion por medio
+C 0x4058 la pila tal como la deja la BIOS
+C 0x405C HL = la pila
+C 0x405F 22 bytes mas arriba esta la direccion del programa interrumpido
+C 0x4062 a donde se quiere volver en su lugar
+C 0x4065 HL apunta a la direccion de vuelta
+C 0x4066 su byte bajo
+C 0x4067 la vuelta de verdad se guarda en 0xED22
+C 0x406A y en la pila queda 0x4072
+C 0x406C el byte alto
+C 0x4070 listo: la BIOS acaba lo suyo y "vuelve" a 0x4072
+L 0x4072 tras_interrupcion  Aqui se llega al salir de la BIOS, como si fuera el programa interrumpido
+C 0x4072 sin interrupciones
+C 0x4073 hueco en la pila para la direccion de vuelta
+C 0x4075 HL del programa, debajo
+C 0x4076 y se sube al hueco
+C 0x4078 la direccion que se guardo en 0xED22
+C 0x407B el hueco queda relleno: el RET final volvera al programa
+C 0x407C otra vez abajo, donde esta HL
+C 0x407E el HL del programa, recuperado
+C 0x407F guarda todos los registros y sigue en 0x4082
+L 0x4082 trabajo_del_cuadro  Lo que toca en cada cuadro: sonido no; relojes, parpadeos y mandos
+C 0x4082 el codigo de `ret`
+C 0x4084 el gancho, apagado mientras dura el trabajo
+C 0x4087 teclas F1-F3 que ha visto el lector de mandos
+C 0x408A bit 7: F3
+C 0x408C F3 en cualquier momento: vuelta a la presentacion
+C 0x408F se estaba escribiendo ya en la pantalla?
+C 0x4092 es cero?
+C 0x4093 no: el trabajo normal
+C 0x4096 si: solo la parte de la pantalla
+L 0x409C cuadro_normal
+C 0x409C A valia 0: queda FF
+C 0x409D marca de ocupado
+L 0x40A3 lee_mandos_a_ratos
+C 0x40A3 cuenta de cuadros entre lecturas
+C 0x40A7 a cero: se leen los mandos
+L 0x40AA cierra_cuadro
+C 0x40AA sin interrupciones
+C 0x40AB el codigo de `jp`
+C 0x40AD el gancho, encendido otra vez
+C 0x40B0 cero
+C 0x40B1 ya no hay nadie ocupado
+C 0x40B4 repone los registros
+L 0x40B7 vuelve_al_programa
+C 0x40B7 interrupciones, otra vez
+C 0x40B8 a la direccion que puso 0x407B
+L 0x40B9 calla_y_apunta
+C 0x40BB nadie vuelve a leer 0xE1EB
+C 0x40BE el PSG, callado
+B 0x40C1 ===== PRESENTACION =====
+L 0x40C1 presentacion  La pantalla del titulo, con su musica. Aqui vuelve el juego con F3 y al acabar la demostracion
+C 0x40C1 la pila, debajo de las variables de 0xEFC0
+C 0x40C4 el PSG, callado
+C 0x40C7 cero
+C 0x40C8 CLIKSW = 0: las teclas no suenan
+C 0x40CD SCRMOD = 1
+C 0x40D0 SCREEN 1, aunque enseguida se pasa a la 2 a mano
+C 0x40D3 los sprites, limpios
+C 0x40D6 pantalla apagada mientras se pinta
+C 0x40DC registros del VDP para SCREEN 2 y la VRAM a cero
+C 0x40DF RAM a cero desde 0xE000
+C 0x40E2 cero
+C 0x40E3 ninguna tecla F pendiente
+C 0x40E6 0xED16 = 0: valen las teclas 1 y 2
+C 0x40E9 la interrupcion, libre
+C 0x40EC columna 1, fila 1
+C 0x40EF el cursor de blancas y del jugador, en A-1
+C 0x40F2 todavia no se ha pintado ninguna casilla
+C 0x40F5 el cursor de negras (dos jugadores), en A-1
+C 0x40F8 borra la pantalla y vuelve por 0x40FB
+L 0x40FB presentacion_2
+C 0x40FE sin interrupciones
+C 0x40FF las variables de la interrupcion y del lector
+L 0x4102 rellena_ganchos
+C 0x4102 A y B llegan de lo que deja DISSCR: se rellena, pero no con un valor elegido
+C 0x4104 B = 0: 256 bytes
+C 0x4106 el codigo de `jp`
+C 0x4108 0xE1FA: gancho propio, al pulsar algo
+C 0x410B 0xE1F1: gancho propio, en cada cuadro
+C 0x410E en el titulo, pulsar arranca una partida
+C 0x4111 0xE1FA = jp 4150
+C 0x4114 en cada cuadro, la rutina de la partida
+C 0x4117 0xE1F2 = 41A5
+C 0x411A diez cuadros hasta la primera lectura de mandos
+C 0x411F el PSG, callado
+C 0x4122 dibujos, colores, titulo y tablero, a la VRAM
+C 0x4125 sprites de la ficha que se da la vuelta y del cursor
+C 0x4128 tabla de patrones de sprite, 0x1800
+C 0x412B 256 bytes: del 0x57 en adelante son el codigo de 0x5784, que nadie ensenia
+C 0x4131 la pantalla, encendida
+C 0x4134 sin interrupciones
+C 0x4135 H.TIMI
+C 0x4138 su rutina
+C 0x413B `jp 4057`
+C 0x4141 interrupciones, otra vez
+C 0x4142 la voz de arriba
+C 0x4145 la voz de abajo
+C 0x4148 128 pasos
+C 0x414A la musica del titulo; si se pulsa algo, la interrupcion corta y no vuelve aqui
+C 0x414D nadie ha pulsado: demostracion
+L 0x4150 pulsado_en_titulo  Gancho 0xE1FA durante la presentacion
+C 0x4150 no se usa: 0x5D43 solo mira A y HL
+C 0x4153 lo que pulsa el jugador 1
+C 0x4156 el boton o una tecla F
+C 0x4159 jugador 1: una partida contra el ordenador
+C 0x415C y si no, se mira al jugador 2
+L 0x415F resto_dos_jugadores  Sin uso: detras de un `jp`
+L 0x4162 titulo_un_jugador
+C 0x4162 a elegir nivel y color
+B 0x4165 ===== DE LOS MANDOS A LAS TECLAS DEL JUEGO =====
+L 0x4165 mira_mandos  Lee mandos y teclado; si hay algo nuevo, lo convierte y llama al gancho 0xE1FA
+C 0x4165 lectura con antirrebote
+C 0x4168 lo que habia la vez anterior
+C 0x416C H = jugador 2, L = jugador 1
+C 0x416F si no hay nada pulsado, vuelve desde alli
+C 0x4172 sigue igual el jugador 1?
+C 0x4177 y el jugador 2?
+C 0x4179 los dos igual que antes
+L 0x417C hay_novedad
+C 0x417C a teclas del juego, o solo los botones si se esta en el titulo
+C 0x417F `jp` o `ret`, segun la pantalla
+L 0x4183 a_teclas  De bits a codigos: 14 arriba, 15 abajo, 16 izquierda, 17 derecha, 04 tecla F, 05 boton
+C 0x4183 0xE1FD jugador 1, 0xE1FE jugador 2
+C 0x4186 lo pulsado por el jugador 1
+C 0x418A es cero?
+C 0x418B nada: se guarda el cero
+C 0x418D a codigo
+L 0x4190 guarda_jugador_1
+C 0x4191 si el jugador 2 no toca nada, vuelve desde alli
+C 0x4194 su codigo
+C 0x4198 estado de la partida
+C 0x419B dos jugadores?
+C 0x41A0 uno: el segundo mando no cuenta
+L 0x41A2 guarda_jugador_2
+L 0x41A5 cuadro_del_titulo  Gancho 0xE1F1 durante la presentacion
+C 0x41A5 la misma rutina que en la partida
+L 0x41A8 espera_tecla  Se queda hasta que la interrupcion avise de una tecla. Devuelve A = jugador 1, B = jugador 2
+C 0x41A8 tecla del jugador 1
+C 0x41AB FF = nada todavia
+C 0x41AD 0 = hay tecla
+L 0x41B0 espera_tecla_bucle
+C 0x41B0 lo pone a 0 la rutina 0x59D7
+C 0x41B7 tecla del jugador 1
+C 0x41B9 la del jugador 2
+L 0x41BB resto_41bb  Sin uso: detras de un `ret`
+L 0x41BE bit_a_tecla  El primer bit encendido de A, a codigo de la tabla 0x41CC
+C 0x41BE seis botones
+L 0x41C3 bit_a_tecla_bucle
+C 0x41C3 al acarreo
+C 0x41C4 este es
+C 0x41C7 el siguiente
+L 0x41CA bit_a_tecla_listo
+D 0x41CC 0x41D2 codigos_tecla  Codigo de cada bit: arriba 14, abajo 15, izquierda 16, derecha 17, tecla F 04, boton 05
+F 0x41CC 6
+L 0x41D2 borra_ram  RAM a cero desde 0xE000, BC+1 bytes
+C 0x41D2 el tablero del motor
+C 0x41D8 el primero, a cero
+C 0x41DA y los demas se copian de el
+L 0x41DD calla_psg  Mezclador B8 (los tres tonos, sin ruido) y los volumenes a cero
+C 0x41DE registro 7
+C 0x41E0 tonos si, ruido no
+L 0x41E2 calla_psg_bucle
+C 0x41E5 a los volumenes: 8, 9 y 10
+C 0x41E8 11 = ya estan
+L 0x41EE resto_41ee  Sin uso: escribia un caracter en B filas seguidas, 64 bytes mas abajo cada vez
+C 0x41EE a la pantalla
+C 0x41F6 el siguiente
+B 0x41F9 ===== ESCRIBIR EN LA VRAM =====
+L 0x41F9 pon_vram  Escribe A en la direccion DE de la VRAM. Las direcciones van con el bit 14 puesto (0x78xx por 0x38xx)
+C 0x41F9 la BIOS la quiere en HL
+C 0x41FA sin interrupciones
+C 0x41FB la version anterior no la guardaba
+C 0x41FC WRTVRM
+C 0x41FF la BIOS vuelve con las interrupciones abiertas
+L 0x4203 limpia_nombres  La tabla de nombres, 768 casillas, a cero
+C 0x4203 0x3800
+C 0x4206 32 x 24
+L 0x420B prepara_vdp  Los ocho registros del VDP, y toda la VRAM a cero
+C 0x420B ocho registros
+C 0x420D valor y registro, de dos en dos
+L 0x4210 prepara_vdp_bucle
+C 0x4210 el valor
+C 0x4212 el registro
+C 0x4214 WRTVDP
+C 0x421A la VRAM entera, desde 0
+C 0x421D 16 KB
+L 0x4220 rellena_ceros
+C 0x4220 cero
+L 0x4221 rellena_ceros_bucle
+C 0x4222 un cero
+C 0x4227 un `ret`: antes era una espera
+C 0x422B Z sigue siendo el de `dec c`
+C 0x422D el siguiente
+C 0x422F B y C no se usan ya
+C 0x4233 y un cero mas, donde diga HL: al empezar la demostracion, 0x27F0 de la VRAM
+D 0x4237 0x4247 regs_vdp  Valor y registro: 02 R0 y A0 R1 (SCREEN 2, pantalla apagada), 0E R2 (nombres 3800), FF R3 (colores 2000), 03 R4 (dibujos 0000), 38 R5 (sprites 1C00), 03 R6 (dibujos de sprite 1800), F1 R7
+F 0x4237 2
+L 0x4247 espera_vdp  Era una espera entre escrituras; la dejaron en un `ret`
+L 0x4248 resto_espera  Sin uso: lo que queda de aquella espera
+C 0x424D A, otra vez
+L 0x424F copia_a_vram  BC bytes de HL a la direccion DE de la VRAM, uno a uno
+C 0x424F DE = origen, HL = VRAM
+C 0x4251 WRTVRM
+C 0x4254 sin interrupciones
+C 0x4259 queda alguno?
+L 0x425E resto_425e  Sin uso: rellenaba 0x140 colores en los tres tercios de la pantalla
+L 0x426A resto_426a  Sin uso: la llama solo 0x4266
+C 0x4272 sin interrupciones
+L 0x4289 repetido_o_no  Igual que la vez anterior: solo cuenta si la cruceta de los dos es distinta
+C 0x428A jugador 2, solo direcciones
+C 0x428E jugador 1, solo direcciones
+C 0x4293 iguales: se ignora
+C 0x4294 distintas: a convertir
+D 0x4297 0x429F nops  Ocho ceros: hueco que nadie pisa
+B 0x429F ===== DEMOSTRACION: EL ORDENADOR CONTRA SI MISMO =====
+L 0x429F demostracion
+C 0x429F sin interrupciones
+C 0x42A0 otra pila, mas arriba que la del titulo
+C 0x42A3 tablero y variables, a cero
+C 0x42A9 0x1A0 bytes
+C 0x42AE de golpe
+C 0x42B0 las tablas del motor y la lista de jugadas
+C 0x42B6 0x5F1 bytes
+C 0x42BB de golpe
+C 0x42BD tabla de nombres, a cero
+C 0x42C0 los pesos con los que se valora una posicion
+C 0x42C3 a 0xE080
+C 0x42C6 17 bytes
+C 0x42C9 de golpe
+C 0x42CB el codigo de `jp`
+C 0x42CD gancho de cada cuadro
+C 0x42D0 gancho de tecla pulsada
+C 0x42D3 en cada cuadro, 0x54D1
+C 0x42D6 gancho de cada cuadro: destino
+C 0x42D9 al pulsar algo, 0x5591: vuelve al titulo
+C 0x42DC gancho de tecla pulsada: destino
+C 0x42DF cero
+C 0x42E0 el reloj, sin bloquear
+C 0x42E3 escribiendo el reloj
+C 0x42E6 el tablero
+C 0x42E9 marcadores y fichas a su sitio
+C 0x42EC las cuatro fichas del centro
+C 0x42EF "WHITE" y "BLACK" en los marcadores
+C 0x42F2 "CPU"
+C 0x42F5 en el marcador de abajo
+C 0x42F8 3 letras
+C 0x4300 y en el de arriba
+C 0x4308 "1"
+C 0x430A CPU 1, arriba
+C 0x430D a la pantalla
+C 0x4310 "2"
+C 0x4311 CPU 2, abajo
+C 0x4314 a la pantalla
+C 0x4317 interrupciones, otra vez
+C 0x4318 estado de la partida
+C 0x431B bit 0: juegan los dos solos
+C 0x431D bit 3: mueve el de arriba
+C 0x431F 01 blancas, FF negras
+C 0x4322 empiezan blancas, y luego se da la vuelta
+C 0x4325 a jugar
+L 0x4328 demo_otro_turno
+C 0x4328 cambian los colores de quien mueve
+C 0x432B y el tablero cambia de signo: el que mueve es siempre +1
+C 0x432E estado de la partida
+C 0x4332 cambia de marcador
+C 0x4335 a pensar
+L 0x4338 resto_4338  Sin uso: pintaba un dibujo de 8 x 2 caracteres desde el 0x47
+C 0x4347 el siguiente
+L 0x4354 nada  Un `ret`: se le llama cuatro veces y no hace nada
+L 0x4355 resto_letras  Sin uso: ponia los ocho caracteres B8-BF, las letras A-H, sobre el tablero
+C 0x435D a la pantalla
+C 0x4364 el siguiente
+D 0x4367 0x4368 hueco_4367  Un cero suelto
+L 0x4368 resto_numeros  Sin uso: ponia ocho numeros seguidos en vertical, a la izquierda del tablero
+C 0x4371 a la pantalla
+C 0x4377 el siguiente
+L 0x437A borra_atributos  Los dos sprites de la ficha que gira, a cero
+C 0x437A copia en RAM de los atributos
+L 0x437F borra_atributos_bucle
+C 0x4382 el siguiente
+L 0x4385 pinta_select  "SELECT" en la ventana de mensajes
+C 0x4385 primera linea de la ventana
+L 0x4388 pinta_select_en
+C 0x4388 "SELECT", que esta en 0x5622
+C 0x438B seis letras
+C 0x438D lo escribe
+L 0x4391 pinta_colores  "BLACK" en el marcador de arriba y "WHITE" en el de abajo
+C 0x4391 marcador de arriba
+C 0x4394 "BLACK", y detras "WHITE"
+C 0x4397 5 letras
+C 0x439A HL queda al principio de "WHITE"
+C 0x439D marcador de abajo
+L 0x43A0 pinta_white
+C 0x43A0 5 letras
+C 0x43A2 lo escribe
+L 0x43A6 resto_hit  Sin uso: escribia siete caracteres desde 0x58DD, "&", "HIT" y una "L"
+C 0x43A6 ventana, cuarta linea
+C 0x43AC 7 letras
+C 0x43AF lo escribe
+B 0x43B3 ===== ELEGIR NIVEL Y COLOR =====
+L 0x43B3 menu_nivel  Un jugador: del 1 al 8, con la cruceta y el boton
+C 0x43B3 sin interrupciones
+C 0x43B4 banderas de la presentacion
+C 0x43B9 0xED16 = FF: las teclas 1 y 2 ya no valen de boton
+C 0x43BB 0 = valen las teclas 1 y 2
+C 0x43BE pila nueva
+C 0x43C1 melodia de "un jugador"
+C 0x43C4 doce notas
+C 0x43CA silencio
+C 0x43CD sprites fuera, y pulsar deja de llevar al titulo
+C 0x43D0 interrupciones, otra vez
+C 0x43D1 la pantalla, en blanco
+C 0x43D4 "LEVEL", la primera vez
+C 0x43D7 ocho filas
+C 0x43D9 fila del nivel 1
+L 0x43DC menu_nivel_fila
+C 0x43DE otra vez "LEVEL"
+C 0x43E3 59: con los 5 que ha avanzado, dos lineas mas abajo
+C 0x43E8 el siguiente
+C 0x43EA los numeros
+C 0x43ED "1"
+L 0x43EF menu_nivel_numero
+C 0x43EF a la pantalla
+C 0x43F2 dos lineas mas abajo
+C 0x43F6 el siguiente
+C 0x43F8 pasado el "8"
+C 0x43FC "SELECT", arriba
+C 0x4402 nivel 1 por defecto
+C 0x4404 el nivel, de 1 a 8
+C 0x4407 el puntero, una flecha
+C 0x4409 al lado del nivel 1
+L 0x440F menu_nivel_bucle
+C 0x440F lo que ya esta pulsado no cuenta
+L 0x4412 menu_nivel_otra
+C 0x4412 espera una tecla
+C 0x4415 boton
+C 0x4417 elegido
+C 0x4419 nivel, de 1 a 8
+C 0x441C arriba?
+C 0x4421 donde esta el puntero; A sale valiendo 0
+C 0x4424 lo borra
+C 0x4428 estaba en el 1
+C 0x442B uno menos
+L 0x442E menu_nivel_al_8
+C 0x442E del 1 se pasa al 8
+L 0x4432 menu_nivel_abajo
+C 0x4432 abajo?
+C 0x4437 donde esta el puntero
+C 0x443A lo borra
+C 0x443E el ultimo?
+C 0x4442 uno mas
+L 0x4445 fila_del_nivel  DE = casilla del puntero para el nivel A. A vuelve a cero
+C 0x4446 una fila por encima del nivel 1
+C 0x4449 dos lineas por nivel
+L 0x444C fila_del_nivel_bucle
+L 0x4453 menu_nivel_al_1
+C 0x4453 del 8 se pasa al 1
+L 0x4455 menu_nivel_pinta
+C 0x4459 el puntero
+C 0x445B a la pantalla
+C 0x445E pitido
+C 0x4461 y corto
+C 0x4464 siete cuadros
+C 0x4466 y espera
+L 0x446B menu_color  El tablero ya puesto, y la pregunta de con que color se juega
+C 0x446B pitido
+C 0x446E silencio
+C 0x4471 el tablero
+C 0x4474 los nombres de los colores
+C 0x4477 "SELECT"
+C 0x447A marcadores, fichas y las cuatro del centro
+C 0x447D "PLAYER" en los dos lados; luego se escribe "CPU" donde toque
+C 0x4480 el nivel
+C 0x4483 en letra
+C 0x4485 detras de "LEVEL"
+C 0x4488 a la pantalla
+C 0x448B "BLACK"
+C 0x448E segunda linea
+C 0x4491 5 letras
+C 0x4494 lo escribe
+C 0x4497 "WHITE" debajo
+C 0x449D el puntero
+C 0x449F el puntero, en "BLACK"
+C 0x44A2 a la pantalla
+C 0x44A5 negras por defecto: el jugador empieza
+C 0x44A8 0xE163 = quien mueve: FF negras, 01 blancas; 0xE164 = el otro
+L 0x44AB menu_color_bucle
+C 0x44AE espera una tecla
+C 0x44B1 boton
+C 0x44B5 arriba
+C 0x44BA abajo?
+C 0x44BE a "WHITE"
+L 0x44C1 menu_color_pitido
+C 0x44C1 el pitido de elegir
+C 0x44C4 silencio
+L 0x44C9 empieza_partida
+C 0x44C9 pitido
+C 0x44CC silencio
+C 0x44CF los nombres, segun el color elegido
+C 0x44D2 desde ahora las teclas van a 0xE1FD
+B 0x44D6 ===== EL BUCLE DE LA PARTIDA =====
+L 0x44D6 partida
+C 0x44D6 ventana de mensajes, vacia
+L 0x44D9 partida_sin_borrar
+C 0x44D9 las cuatro fichas del centro, en el tablero del motor
+C 0x44DC de quien es el primer turno
+C 0x44E0 el jugador lleva blancas: abre el ordenador (o es la demostracion)
+L 0x44E3 turno  Turno del jugador humano, o de la parte de arriba si juegan dos
+C 0x44E3 0xE160: bit 0 demostracion, 1 dos jugadores, 2 repeticion, 3 mueve el de arriba, 4 en la repeticion mueve el de abajo, 5 cursor puesto, 6 F2 pedida, 7 pista a la vista
+C 0x44E8 se esta repitiendo una partida
+C 0x44ED demostracion
+C 0x44F2 dos jugadores
+C 0x44F4 uno: el humano es siempre el marcador de abajo
+L 0x44F6 turno_humano
+C 0x44F6 ventana limpia
+C 0x44F9 por si acaso: aqui casi todo vuelve con las interrupciones abiertas
+C 0x44FA las variables del motor
+C 0x44FE puede mover el -1, el humano?
+C 0x4501 es cero?
+C 0x4502 si: a 0x4551
+C 0x4504 no: puede el otro?
+C 0x4507 ninguno de los dos: se acabo
+C 0x450A estado de la partida
+C 0x450D dos jugadores?
+C 0x4511 "PLAYER"
+C 0x4514 6 letras
+L 0x4519 pasa_un_color
+C 0x4519 su caracter: 1 blanca, 2 negra
+C 0x451C 1 = blancas
+C 0x451E color del que mueve: 01 blancas, FF negras
+C 0x4521 0xE163 = FF?
+C 0x4524 2 = negras
+L 0x4526 pasa_nombre_color
+C 0x4526 "BLACK" o "WHITE"
+C 0x4529 5 letras
+L 0x452C pasa_mensaje
+C 0x452C segunda linea de la ventana
+C 0x452F lo escribe
+C 0x4532 sin interrupciones
+C 0x4533 "PASS !!"
+C 0x4536 tercera linea
+C 0x4539 7 letras
+C 0x453B lo escribe
+C 0x453E los dos pitidos de pasar
+C 0x4541 sin interrupciones
+L 0x4542 pasa_espera
+C 0x4542 espera a que se pulse algo
+C 0x4547 fuera los bits altos
+C 0x454A boton: juega el ordenador
+L 0x454D resto_454d  Sin uso
+L 0x4551 pide_jugada  El humano elige casilla con el cursor
+C 0x4551 1 = ficha blanca
+C 0x4553 su caracter: 1 blanca, 2 negra
+C 0x4556 color del que mueve: 01 blancas, FF negras
+C 0x4559 quien mueve es blanco?
+C 0x455D 2 = ficha negra
+C 0x455E su caracter: 1 blanca, 2 negra
+L 0x4561 pide_jugada_2
+C 0x4561 estado de la partida
+C 0x4564 bit 5: hay cursor
+C 0x4566 el cursor donde lo dejo este jugador, y el reloj a cero si son dos
+L 0x4569 pide_jugada_mensaje  Aqui se vuelve tras una pista o un F2 que no hace nada
+C 0x4569 ventana limpia
+C 0x456C sin interrupciones
+C 0x4570 "BLACK MOVE NOW!" o "WHITE MOVE NOW!"
+C 0x4573 sin interrupciones
+C 0x4574 marcador de abajo
+C 0x4577 dos jugadores?
+C 0x457C no: siempre abajo
+C 0x457E blancas van abajo y negras arriba
+C 0x4584 marcador de arriba
+L 0x4587 pinta_casilla_inicial
+C 0x4587 0xED27: a cuantos marcadores se les ha puesto ya "A-1"
+C 0x458A FF: a los dos
+C 0x458F F0: al primero
+C 0x4594 estado de la partida
+C 0x4597 un jugador: con uno basta
+L 0x45A1 casilla_inicial_completa
+L 0x45A3 casilla_inicial_pinta
+C 0x45A3 marcadores con casilla escrita
+C 0x45A6 "A-1"
+C 0x45A9 3 letras
+C 0x45AC y el recuadro del cursor
+L 0x45B2 solo_recuadro
+L 0x45B5 pide_jugada_bucle
+C 0x45B5 espera una tecla
+C 0x45B8 el nivel
+C 0x45BB del 4 en adelante no hay pista ni marcha atras
+C 0x45BD la ultima tecla
+C 0x45C2 dos jugadores
+C 0x45C5 tampoco
+C 0x45C9 tecla F?
+C 0x45CB F1 pista, F2 deshacer
+L 0x45CE mueve_cursor
+C 0x45CE A, a salvo
+C 0x45CF con las flechas, columna o fila
+C 0x45D2 el recuadro, en la casilla nueva
+C 0x45D5 estado de la partida
+C 0x45DC interrupciones, otra vez
+C 0x45DD diez cuadros: la velocidad del cursor
+C 0x45DF y espera
+C 0x45E2 A, otra vez
+C 0x45E3 fuera los bits altos
+C 0x45E5 boton?
+C 0x45E9 A = casilla del tablero, fila x 9 + columna
+C 0x45EC nunca es cero
+C 0x45EF estado de la partida
+C 0x45F5 jugaria la pista; no se llega
+L 0x45F8 prueba_jugada
+C 0x45F8 la primera casilla es la 0A
+C 0x45FC la jugada
+C 0x45FF tambien para el motor
+C 0x4602 los pesos y variables del motor
+C 0x4606 la pone y da la vuelta a las que toque; A = cuantas
+C 0x4609 es cero?
+C 0x460A al menos una: buena
+L 0x460C jugada_mala  "TRY AGAIN"
+C 0x460C sin interrupciones
+C 0x460D ventana limpia
+C 0x4610 sin interrupciones
+C 0x4611 "TRY", y detras "AGAIN"
+C 0x4614 ventana, segunda linea
+C 0x4617 3 letras
+C 0x461D sin interrupciones
+C 0x461E un pitido grave
+C 0x4621 suena
+C 0x4624 25 cuadros
+C 0x4626 y espera
+C 0x4629 silencio
+C 0x462C otros 60
+C 0x462E y espera
+C 0x4631 sin interrupciones
+C 0x4632 ventana limpia
+C 0x4635 sin interrupciones
+C 0x4636 a elegir otra vez
+L 0x4639 jugada_buena
+C 0x4639 estado de la partida
+C 0x463C A, a salvo
+C 0x463D fuera cursor, F2 y pista
+C 0x463F estado de la partida
+C 0x4642 A, otra vez
+C 0x4643 habia una pista a la vista?
+C 0x4646 su casilla
+C 0x4649 columna y fila
+C 0x464C direccion en la pantalla
+C 0x464F casilla vacia: la pista deja de parpadear
+C 0x4651 a la pantalla
+C 0x4654 sin interrupciones
+L 0x4655 jugada_buena_2
+C 0x4655 esconde el recuadro
+C 0x4658 sin interrupciones
+C 0x4659 ventana limpia
+C 0x465C sin interrupciones
+C 0x465D el numero de esta jugada
+C 0x4660 hasta aqui devolvera F2
+C 0x4663 un `ret`
+C 0x4666 sin interrupciones
+C 0x4667 la apunta, la pinta y da la vuelta a las fichas
+C 0x466A sin interrupciones
+C 0x466B donde ha quedado el cursor
+C 0x466E blancas y el jugador unico, en 0xED25
+C 0x467B negras, si son dos, en 0xED28
+L 0x4681 guarda_cursor
+C 0x4681 cursor guardado
+L 0x4684 turno_del_otro  El ordenador, o el segundo jugador
+C 0x4684 sin interrupciones
+C 0x4685 L = estado, H = banderas de 0xE161
+C 0x4688 repeticion?
+C 0x468C la jugada ya la hizo la otra mitad: siguiente
+C 0x4691 donde esta la jugada en la lista
+C 0x4694 sin interrupciones
+C 0x4696 la jugada apuntada
+C 0x4699 la jugada
+L 0x469E turno_del_otro_2
+C 0x46A0 dos jugadores: cambia de bando y a pedir
+C 0x46A3 demostracion
+C 0x46A7 ventana limpia
+C 0x46AA sin interrupciones
+C 0x46AB estado de la partida
+C 0x46AE bit 3: mueve el de arriba, que es el ordenador
+L 0x46B0 color_del_que_piensa
+C 0x46B0 1 = blancas
+C 0x46B2 su caracter: 1 blanca, 2 negra
+C 0x46B5 color del que mueve: 01 blancas, FF negras
+C 0x46B9 0xE163 es el color del contrario
+C 0x46BE 2 = negras
+C 0x46BF su caracter: 1 blanca, 2 negra
+L 0x46C2 a_pensar
+C 0x46C2 estado de la partida
+C 0x46C7 en la repeticion no se piensa
+C 0x46CB demostracion?
+C 0x46CD ventana limpia
+C 0x46D0 sin interrupciones
+C 0x46D1 "BLACK MOVE NOW!"
+C 0x46D4 sin interrupciones
+L 0x46D5 juega_al_azar  Demostracion y nivel 1
+C 0x46D6 16 cuadros
+C 0x46D8 y espera
+C 0x46DB sin interrupciones
+C 0x46DC los pesos y variables del motor
+C 0x46E0 una jugada legal cualquiera, con cuatro reglas
+C 0x46E3 la jugada del motor
+L 0x46E8 fuerza_del_nivel  Del nivel salen tres numeros: cuanto mira y cuando calcula el final
+C 0x46E8 nivel, de 1 a 8
+C 0x46EB nivel entre 2
+C 0x46EE solo el nivel 8 da 4
+C 0x46F2 tambien mira tres jugadas
+C 0x46F3 0xE08A = profundidad
+C 0x46F8 0xE083 = 12: con 11 vacias, final exacto
+L 0x46FD fuerza_normal
+C 0x46FD 0xE08A = nivel / 2: 1, 1, 2, 2, 3 y 3 para los niveles 2 a 7
+C 0x4702 0xE083 = nivel / 2 + 8
+L 0x4705 fuerza_final
+C 0x4707 0xE084, tres mas: con menos vacias busca solo ganar, perder o empatar
+C 0x470A estado de la partida
+C 0x470F no se llega con la repeticion
+C 0x4712 sin interrupciones
+C 0x4713 el gancho, fuera: pensar no se interrumpe
+C 0x4716 "MOMENT"
+C 0x4719 ventana, tercera linea
+C 0x471C 6 letras
+C 0x471F lo escribe
+C 0x4722 sin interrupciones
+C 0x4723 "WAIT A", encima
+C 0x4726 "WAIT A"
+C 0x4729 6 letras
+C 0x472C lo escribe
+C 0x472F sin interrupciones
+C 0x4730 los pesos y variables del motor
+C 0x4734 borra la casilla escrita en su marcador
+C 0x4737 sin interrupciones
+C 0x4738 nueve cuadros
+C 0x473A y espera
+C 0x473D sin interrupciones
+C 0x4741 el nivel
+C 0x4745 el 1 no piensa
+L 0x4748 piensa
+C 0x4748 sin interrupciones
+C 0x4749 a pensar, con el presupuesto de posiciones lleno
+C 0x474C B = 0 si la jugada sale del libro
+L 0x474F ya_ha_pensado
+C 0x474F la jugada elegida
+C 0x4752 la jugada
+C 0x4755 la jugada
+C 0x4758 hay alguna?
+C 0x475B no: puede el otro?
+C 0x4760 estado de la partida
+C 0x4763 demostracion o dos jugadores: se pasa sin decir nada
+C 0x4768 ventana limpia
+C 0x476B sin interrupciones
+C 0x476C "CPU"
+C 0x476F 3 letras
+C 0x4772 ventana, segunda linea
+C 0x4775 lo escribe
+C 0x4778 sin interrupciones
+C 0x4779 "PASS !!"
+C 0x477C ventana, tercera linea
+C 0x477F 7 letras
+C 0x4782 lo escribe
+C 0x4785 sin interrupciones
+C 0x4786 los dos pitidos de pasar
+C 0x4789 interrupciones, otra vez
+C 0x478A cinco cuadros
+C 0x478C y espera
+L 0x4792 fin_desde_pensar
+C 0x4792 sin interrupciones
+C 0x4793 ventana limpia
+C 0x4796 sin interrupciones
+L 0x479A pone_la_jugada
+C 0x479A sin interrupciones
+C 0x479E el tablero del motor
+C 0x47A2 pone la ficha +1 y da la vuelta a las suyas
+C 0x47A5 columna y fila
+C 0x47A8 el cursor, en la jugada
+C 0x47AB la escribe en su marcador
+C 0x47AE sin interrupciones
+C 0x47B2 esperas (bits 3 y 4) y repeticion (bit 6)
+C 0x47B5 fuera el bit 5
+C 0x47B7 esperas (bits 3 y 4) y repeticion (bit 6)
+C 0x47BD la apunta y la pinta
+C 0x47C0 sin interrupciones
+C 0x47C4 el humano
+L 0x47C7 recuadro  El recuadro del cursor, tres sprites de ancho por tres de alto, sobre la casilla 0xE169
+C 0x47C7 sin interrupciones
+C 0x47C8 L = columna, H = fila
+C 0x47CC en las coordenadas de 0x7109, la A es la 18
+C 0x47CE columna del recuadro
+C 0x47D2 y la fila 1, la 0C
+C 0x47D4 fila del recuadro
+C 0x47DA sin interrupciones
+B 0x47DC ===== DOS JUGADORES =====
+L 0x47DC dos_jugadores
+C 0x47DC HL = 0xE162
+C 0x47E1 pila nueva
+C 0x47E4 interrupciones, otra vez
+C 0x47E5 melodia de "dos jugadores"
+C 0x47E8 ocho notas
+C 0x47ED silencio
+C 0x47F0 tablero, colores y "PLAYER1", "PLAYER2"
+C 0x47F3 no es una demostracion
+C 0x47F5 si son dos
+C 0x47F7 bit 3: empieza el marcador de arriba
+C 0x47F9 negras primero
+C 0x47FC color del que mueve: 01 blancas, FF negras
+C 0x47FF marcadores y fichas, a cero
+C 0x4802 las cuatro del centro
+C 0x4805 "TIME", donde pone "LEVEL"
+C 0x4808 el reloj va debajo
+C 0x480B 5 letras
+C 0x480E lo escribe
+C 0x4814 teclas a 0xE1FD y a jugar
+L 0x4817 dos_cambio_turno
+C 0x4817 el tablero cambia de signo
+C 0x481A y los colores
+C 0x481D estado de la partida
+C 0x4821 bit 3: el otro marcador
+B 0x4827 ===== FIN DE LA PARTIDA =====
+L 0x4827 fin_partida
+C 0x4827 ventana limpia y recuadro fuera
+C 0x482A "THE END"
+C 0x482D ventana, primera linea
+C 0x4830 7 letras
+C 0x4833 lo escribe
+C 0x4836 191 cuadros
+C 0x4838 y espera
+C 0x483B quita todas las fichas y las vuelve a poner, contandolas
+C 0x483E L y H = fichas de los dos
+C 0x4843 empate
+C 0x4845 quien tiene mas, para luego
+C 0x4846 "WINNER"
+C 0x4849 ventana, tercera linea
+C 0x484C 6 letras
+C 0x484F lo escribe
+C 0x4852 estado de la partida
+C 0x4855 un jugador: "PLAYER" o "CPU"
+C 0x4859 A, otra vez
+C 0x485A "BLACK!"
+L 0x485F el_segundo_nombre
+C 0x485F siete letras mas alla: "WHITE!" o "CPU!"
+L 0x4863 pinta_ganador
+C 0x4863 7 letras
+C 0x4866 ventana, cuarta linea
+C 0x4869 lo escribe
+L 0x486E fin_empate
+C 0x486E "DRAW"
+C 0x4871 ventana, tercera linea
+C 0x4874 4 letras
+C 0x4877 lo escribe
+L 0x487C ganador_un_jugador
+C 0x487C color del que mueve: 01 blancas, FF negras
+C 0x487F el jugador lleva negras?
+C 0x4880 "PLAYER!"
+C 0x4885 A, otra vez
+L 0x488A ganador_con_blancas
+C 0x488A A, otra vez
+L 0x488F fin_partida_2
+C 0x488F otros 191 cuadros
+C 0x4891 y espera
+C 0x4894 borra las tres ultimas lineas
+C 0x4897 estado de la partida
+C 0x489A demostracion: al titulo
+C 0x489F dos jugadores: sin comentario
+C 0x48A4 el comentario del ordenador, y la fanfarria
+C 0x48A7 repetir la partida?
+L 0x48AA vuelve_al_titulo
+C 0x48AD sin interrupciones
+C 0x48AE el codigo de `ret`
+C 0x48B0 el gancho, apagado
+L 0x48B6 resto_48b6  Sin uso: 191 cuadros y a la demostracion
+D 0x48BC 0x48DE textos_ganador  "WINNER", y de siete en siete: "BLACK!", "WHITE!", "PLAYER!" y "CPU!"
+F 0x48BC 6,7
+B 0x48DE ===== REPETIR LA PARTIDA (PLAY BACK) =====
+L 0x48DE repite_partida
+C 0x48DE "MOVE CHANGE?": empezar ya cambiando la primera jugada?
+C 0x48E1 no
+C 0x48E3 si: partida nueva, con el mismo nivel y el mismo color
+C 0x48E4 nada que deshacer
+C 0x48F0 cero
+C 0x48F1 los mandos del segundo jugador, otra vez en marcha
+L 0x48F7 repite_desde_el_principio
+C 0x48F7 los colores, para cuando acabe
+C 0x48FB estado de la partida
+C 0x48FE bit 2: repeticion
+C 0x4900 bit 4
+C 0x4902 bit 3 segun sean uno o dos
+C 0x4906 el jugador llevaba negras?
+C 0x490C no: en la repeticion abre el ordenador
+L 0x4910 repite_2
+C 0x4910 estado de la partida
+C 0x4913 tablero de salida
+C 0x4919 la repeticion se juega siempre con el +1 en blancas
+C 0x491C color del que mueve: 01 blancas, FF negras
+C 0x4922 sin libro de aperturas
+C 0x4925 donde va el libro
+L 0x492B repite_siguiente  Entre jugada y jugada de la repeticion
+C 0x492B esperas (bits 3 y 4) y repeticion (bit 6)
+C 0x492E bit 6 de 0xE161: ya preguntado
+C 0x4930 los pesos y variables del motor
+C 0x4934 puede mover el -1?
+C 0x4937 es cero?
+C 0x4938 si: es la ocasion de cambiar la jugada
+C 0x493A A, a salvo
+C 0x493B y el +1?
+C 0x4940 puede: se repite su jugada
+C 0x4942 ninguno: se acabo la repeticion
+L 0x4944 repite_pregunta
+C 0x4944 "MOVE CHANGE?"
+C 0x4947 si: se sigue jugando desde aqui
+C 0x4949 esperas (bits 3 y 4) y repeticion (bit 6)
+C 0x494F bit 4: a quien le toca
+C 0x4953 numero de jugada, en BCD
+C 0x4956 F2 volvera a esta jugada
+L 0x4959 repite_otra
+C 0x4959 el tablero cambia de signo
+C 0x495F estado de la partida
+C 0x4962 cambia de marcador y de bando
+C 0x4964 estado de la partida
+L 0x496A repite_acaba  Sale de la repeticion y la partida continua desde esta posicion
+C 0x496A los colores que se guardaron
+C 0x496B color del que mueve: 01 blancas, FF negras
+C 0x496E sin libro
+C 0x4971 donde va el libro
+C 0x4974 cero
+C 0x4975 1 = en el menu de repetir
+C 0x497B bit 2: ya no se repite
+C 0x497D a quien le toca
+C 0x4982 al otro: el tablero, del reves
+L 0x4988 jugada_apuntada  HL = 0xE600 + numero de jugada. El numero esta en BCD y se descuenta de uno en uno
+C 0x4988 la lista de jugadas
+C 0x498B numero de jugada, en BCD
+L 0x498E jugada_apuntada_bucle
+C 0x4991 en decimal
+C 0x4992 es cero?
+L 0x4996 apunta_y_pinta  Guarda la jugada, pinta la ficha, da la vuelta a las demas y cuenta
+C 0x4996 su sitio en la lista
+C 0x4999 la jugada
+C 0x499D pone la ficha, con su golpe
+C 0x49A0 sin interrupciones
+C 0x49A1 cero
+C 0x49A2 el reloj, parado
+C 0x49A5 una ficha mas para el que mueve
+C 0x49A8 interrupciones, otra vez
+C 0x49A9 treinta cuadros
+C 0x49AB y espera
+C 0x49AE sin interrupciones
+C 0x49AF las que se dan la vuelta, una detras de otra
+L 0x49B2 da_vueltas
+C 0x49B3 la lista acaba en cero
+C 0x49B6 la animacion
+C 0x49B9 sin interrupciones
+C 0x49BA una mas para uno
+C 0x49BD y una menos para el otro
+L 0x49C4 sube_jugada
+C 0x49C4 numero de jugada, en BCD
+C 0x49C8 se queda en 60
+C 0x49CE en decimal
+L 0x49D0 pinta_numero
+C 0x49D0 A, a salvo
+C 0x49D1 el numero, arriba a la derecha
+C 0x49D4 sin interrupciones
+C 0x49D5 A, otra vez
+C 0x49D6 bit 5: hay sprites que mandar
+C 0x49D9 la interrupcion deja de mandar los sprites
+C 0x49DB atributos del primer sprite
+C 0x49DE los atributos, a cero
+C 0x49E1 8 letras
+C 0x49E4 lo escribe
+C 0x49E7 sin interrupciones
+C 0x49E8 estado de la partida
+C 0x49EB demostracion o repeticion?
+C 0x49EE no: ventana de mensajes, limpia
+L 0x49F1 pinta_dos_cifras
+C 0x49F2 a la pantalla
+C 0x49F7 a la pantalla
+L 0x49FB marcadores_a_cero  "MOVE 1", "LEVEL", un 2 en cada marcador y las 64 casillas vacias
+C 0x49FD "MOVE" y un 1
+C 0x4A00 linea de la jugada
+C 0x4A03 7 letras
+C 0x4A05 lo escribe
+C 0x4A08 detras viene "LEVEL"
+C 0x4A0B 5 letras
+C 0x4A0D lo escribe
+C 0x4A10 "2" con un blanco delante
+C 0x4A13 cifra del marcador de arriba
+C 0x4A19 y del de abajo
+C 0x4A1F dos fichas cada uno
+C 0x4A22 fichas de negras, en BCD
+C 0x4A26 jugada 1
+C 0x4A29 marcador de arriba, la casilla
+C 0x4A2C tres blancos
+C 0x4A2F 3 letras
+C 0x4A32 lo escribe
+C 0x4A36 marcador de abajo, la casilla
+C 0x4A39 3 letras
+C 0x4A3B lo escribe
+L 0x4A3E vacia_tablero
+C 0x4A3E la casilla A-1 en la pantalla
+C 0x4A45 el caracter 3: casilla vacia
+L 0x4A47 vacia_fila
+L 0x4A49 vacia_casilla
+C 0x4A4A a la pantalla
+C 0x4A4D dos columnas por casilla
+C 0x4A50 el siguiente
+C 0x4A52 dos lineas por fila
+L 0x4A5C pinta_centro  Las cuatro fichas de salida
+C 0x4A5C caracter 1: blanca
+C 0x4A5E D-4
+C 0x4A61 a la pantalla
+C 0x4A64 E-5
+C 0x4A67 a la pantalla
+C 0x4A6A caracter 2: negra
+C 0x4A6B E-4
+C 0x4A6E a la pantalla
+C 0x4A71 D-5
+C 0x4A74 a la pantalla
+L 0x4A78 tablero_de_salida  El tablero del motor, y por que rama del libro de aperturas se empieza
+C 0x4A78 vacio
+C 0x4A7B sin libro, mientras tanto
+C 0x4A7E donde va el libro
+C 0x4A81 el libro de aperturas
+C 0x4A84 color del que mueve: 01 blancas, FF negras
+C 0x4A87 el jugador lleva negras: abre el, y el ordenador solo sigue el libro
+C 0x4A8A R, el contador de refresco: lo mas parecido a un dado
+C 0x4A8C una de las cuatro primeras jugadas
+C 0x4A90 tres bytes por jugada
+C 0x4A94 D-3, C-4, F-5 o E-6
+L 0x4A95 tablero_de_salida_2
+C 0x4A95 donde va el libro
+C 0x4A98 cero
+C 0x4A99 el libro, sin girar
+C 0x4A9C color del +1
+C 0x4A9F D-4
+C 0x4AA2 E-5
+C 0x4AA5 color del que mueve: 01 blancas, FF negras
+C 0x4AA8 E-4
+C 0x4AAB D-5
+C 0x4AB0 numero de jugada, en BCD
+L 0x4AB4 pinta_jugada
+C 0x4AB4 detras de "MOVE"
+L 0x4AB7 pinta_bcd  A en BCD, dos cifras; la de las decenas no se pinta si es cero
+C 0x4AB7 A, a salvo
+C 0x4ABC las decenas, a la derecha
+C 0x4AC0 en letra
+L 0x4AC2 pinta_bcd_unidades
+C 0x4AC3 a la pantalla
+C 0x4AC8 A, otra vez
+C 0x4ACE a la pantalla
+L 0x4AD3 resto_4ad3  Sin uso: metia una cifra en 0xE16F y la escribia
+C 0x4AD3 0xE16F: sin otro uso
+L 0x4ADE limpia_ventana  Las cuatro lineas de la ventana de mensajes
+C 0x4ADE la primera
+C 0x4AE1 siete de ancho
+C 0x4AE3 cuatro lineas
+L 0x4AE5 limpia_ventana_2
+C 0x4AE5 sin interrupciones
+L 0x4AE8 limpia_linea
+L 0x4AEB limpia_caracter
+C 0x4AEF sin interrupciones
+C 0x4AF2 el siguiente
+C 0x4AF5 una linea mas abajo
+L 0x4B00 limpia_ventana_abajo  Lo mismo, sin la primera
+C 0x4B00 la segunda
+L 0x4B0A cambia_colores  0xE163 y 0xE164, uno por otro
+C 0x4B0A color del que mueve: 01 blancas, FF negras
+C 0x4B10 color del que mueve: 01 blancas, FF negras
+L 0x4B14 puede_alguien  Z si no puede mover ninguno de los dos
+C 0x4B14 los pesos y variables del motor
+C 0x4B18 jugadas del +1
+C 0x4B1B A, a salvo
+C 0x4B1C jugadas del -1
+L 0x4B22 espera_mando
+C 0x4B24 el gancho, encendido
+C 0x4B27 interrupciones, otra vez
+C 0x4B28 espera
+C 0x4B2B se queda con la del jugador al que le toca
+L 0x4B2F casilla_del_cursor  A = fila x 9 + columna: la A-1 es la 0A
+C 0x4B2F fila del cursor
+C 0x4B32 la fila
+C 0x4B37 por ocho, y una mas: por nueve
+C 0x4B39 columna del cursor
+C 0x4B3C mas la columna
+B 0x4B3E ===== EL RECUENTO FINAL =====
+L 0x4B3E recuento  Vacia el tablero y coloca las fichas en orden: las de uno desde A-1 y las del otro desde H-8
+C 0x4B3E tablero vacio
+C 0x4B41 fichas de negras, en BCD
+C 0x4B44 los totales, para reponerlos
+C 0x4B45 A-1 en la pantalla
+C 0x4B48 H-8
+C 0x4B4B estado de la partida
+C 0x4B4E demostracion
+C 0x4B52 dos jugadores
+C 0x4B54 color del que mueve: 01 blancas, FF negras
+C 0x4B58 el jugador lleva blancas
+C 0x4B5A sus fichas son negras
+C 0x4B5C su caracter: 1 blanca, 2 negra
+L 0x4B5F recuento_negras
+C 0x4B5F fichas de negras, en BCD
+C 0x4B62 quedan de estas?
+C 0x4B63 es cero?
+C 0x4B68 y de las otras?
+L 0x4B6D recuento_uno
+C 0x4B6D una menos, en BCD
+C 0x4B6F en decimal
+C 0x4B71 desde abajo
+C 0x4B75 al otro le quedan?
+C 0x4B76 es cero?
+L 0x4B79 recuento_otro
+C 0x4B7B en decimal
+C 0x4B7D desde arriba
+L 0x4B80 recuento_columna
+C 0x4B80 cada ocho, de fila
+L 0x4B83 recuento_sigue
+L 0x4B86 recuento_blancas  Lo mismo, con los dos totales al reves
+C 0x4B89 su caracter: 1 blanca, 2 negra
+L 0x4B8C recuento_blancas_bucle
+C 0x4B8C fichas de blancas, en BCD
+C 0x4B90 es cero?
+C 0x4B95 es cero?
+L 0x4B9A recuento_blancas_uno
+C 0x4B9C en decimal
+C 0x4BA3 es cero?
+L 0x4BA6 recuento_blancas_otro
+C 0x4BA8 en decimal
+L 0x4BAD recuento_blancas_sigue
+C 0x4BAD cada ocho, de fila
+L 0x4BB3 recuento_fin
+C 0x4BB3 los totales, otra vez
+C 0x4BB4 fichas de negras, en BCD
+L 0x4BB8 ficha_desde_abajo  Una ficha mas, hacia atras desde H-8
+C 0x4BB8 cuantas faltan en la fila
+C 0x4BBB es cero?
+C 0x4BBF -48: a la fila de encima
+L 0x4BC5 ficha_desde_abajo_2
+C 0x4BC5 su color
+C 0x4BC8 a la pantalla
+C 0x4BCB dos columnas a la izquierda
+C 0x4BCF el tic agudo
+L 0x4BD4 cinco_cuadros
+C 0x4BD6 y espera
+L 0x4BD9 ficha_desde_arriba  Una ficha mas, hacia delante desde A-1
+C 0x4BD9 fichas que faltan en la fila
+C 0x4BDC es cero?
+C 0x4BE0 +48: a la fila de debajo
+L 0x4BE7 ficha_desde_arriba_2
+C 0x4BE7 su caracter: 1 blanca, 2 negra
+C 0x4BEA el otro color: 1 por 2
+C 0x4BEF a la pantalla
+C 0x4BF7 el tic grave
+L 0x4BFE resto_lee_vram  Sin uso: leia un byte de la VRAM
+L 0x4C05 cruceta
+C 0x4C05 sin interrupciones
+L 0x4C09 resto_letra  Sin uso: convertia numeros en letras de la tabla de caracteres antigua
+C 0x4C09 arriba?
+L 0x4C1B escribe_casilla  La casilla del cursor, en el marcador del que mueve: "D-3"
+C 0x4C1B A, a salvo
+C 0x4C1C un `ret`
+C 0x4C1F A, otra vez
+C 0x4C20 marcador de abajo
+C 0x4C23 estado de la partida
+C 0x4C26 mueve el de arriba?
+C 0x4C2A marcador de arriba, la casilla
+L 0x4C2D escribe_casilla_2
+C 0x4C2D columna del cursor
+C 0x4C31 columna: 1 = "A"
+C 0x4C33 a la pantalla
+C 0x4C36 se salta el guion
+C 0x4C37 dos columnas
+C 0x4C3A fila, en cifra
+C 0x4C3C a la pantalla
+C 0x4C3F estado de la partida
+C 0x4C42 sin cursor no suena
+L 0x4C45 tic_grave
+C 0x4C45 nota 0x8D11: periodo 0x11D
+C 0x4C48 suena
+C 0x4C4B silencio
+L 0x4C4E tic_agudo
+C 0x4C4E nota 0x8014: periodo 0x140
+C 0x4C51 suena
+C 0x4C54 silencio
+B 0x4C57 ===== F1: LA PISTA =====
+L 0x4C57 pista  HINT: el ordenador piensa por el jugador y la casilla parpadea
+C 0x4C57 estado de la partida
+C 0x4C5A ya hay una a la vista
+C 0x4C5F sin interrupcion mientras piensa
+C 0x4C62 el tablero del reves: ahora el +1 es el jugador
+C 0x4C65 ventana limpia
+C 0x4C68 "HINT!"
+C 0x4C6B ventana, segunda linea
+C 0x4C6E 5 letras
+C 0x4C71 lo escribe
+C 0x4C74 sin interrupciones
+C 0x4C75 profundidad 2, sea cual sea el nivel
+C 0x4C77 profundidad del nivel
+C 0x4C7A sin libro
+C 0x4C7D donde va el libro
+C 0x4C80 los pesos y variables del motor
+C 0x4C84 piensa. El presupuesto 0xE176 no se rellena: usa lo que sobro de la jugada anterior del ordenador
+C 0x4C8B la jugada
+C 0x4C8E la casilla de la pista
+C 0x4C91 el tablero, como estaba
+C 0x4C97 la musiquita
+C 0x4C9A estado de la partida
+C 0x4C9D bit 7: que parpadee
+C 0x4CA2 fuera el mensaje
+C 0x4CA8 sigue el turno
+L 0x4CAB musiquita  Ocho notas: la pista y la marcha atras
+C 0x4CB3 silencio
+B 0x4CB6 ===== F2: MARCHA ATRAS =====
+L 0x4CB6 deshace  CANCEL: vuelve a jugar la partida entera, en silencio, hasta antes de la ultima jugada del humano
+C 0x4CB6 sin interrupciones
+C 0x4CB7 el numero de aquella jugada
+C 0x4CBA es cero?
+C 0x4CBB cero: no hay nada que deshacer
+C 0x4CBE estado de la partida
+C 0x4CC1 bit 6: ya se ha deshecho una vez
+C 0x4CC3 solo una por turno
+C 0x4CC8 quien era el +1 al empezar
+C 0x4CCA color del que mueve: 01 blancas, FF negras
+C 0x4CCD el jugador lleva blancas?
+L 0x4CD2 deshace_2
+C 0x4CD2 ventana limpia
+C 0x4CD5 "CANCEL!"
+C 0x4CD8 ventana, segunda linea
+C 0x4CDB 7 letras
+C 0x4CDE lo escribe
+C 0x4CE1 la musiquita
+C 0x4CE4 negras primero
+C 0x4CE7 color del que mueve: 01 blancas, FF negras
+C 0x4CEA el tablero de salida
+L 0x4CED deshace_bucle
+C 0x4CED numero de jugada, en BCD
+C 0x4CF0 jugada a la que vuelve F2
+C 0x4CF3 se ha llegado?
+C 0x4CF6 no: la jugada siguiente de la lista
+C 0x4CFA la jugada del motor
+C 0x4CFD los pesos y variables del motor
+C 0x4D01 se pone en el tablero, sin pintar
+C 0x4D04 numero de jugada, en BCD
+C 0x4D0A en decimal
+C 0x4D0C los pesos y variables del motor
+C 0x4D10 le toca al otro?
+C 0x4D13 no puede: pasa, y sigue el mismo
+C 0x4D16 cambia el tablero de signo
+L 0x4D1F deshace_pinta  Todo el tablero, casilla a casilla
+C 0x4D1F A-1 en la pantalla
+C 0x4D22 A-1 en el motor
+C 0x4D25 ocho por ocho
+L 0x4D28 deshace_casilla
+C 0x4D29 es cero?
+C 0x4D2A vacia
+C 0x4D2C estado de la partida
+C 0x4D2F de que color es el +1?
+L 0x4D37 deshace_blanca
+C 0x4D38 caracter 1: blanca
+C 0x4D3A a la pantalla
+L 0x4D41 deshace_vacia
+C 0x4D42 caracter 3: vacia
+C 0x4D44 a la pantalla
+L 0x4D4A deshace_al_reves
+L 0x4D4D deshace_negra
+C 0x4D4E caracter 2: negra
+C 0x4D50 a la pantalla
+L 0x4D54 deshace_sigue
+C 0x4D57 el siguiente
+C 0x4D59 se salta el borde
+C 0x4D5B a la fila siguiente
+C 0x4D65 primero negras
+C 0x4D68 color del que mueve: 01 blancas, FF negras
+C 0x4D6B el jugador lleva negras?
+C 0x4D72 primero blancas
+L 0x4D75 deshace_3
+C 0x4D75 color del que mueve: 01 blancas, FF negras
+C 0x4D78 estado de la partida
+C 0x4D7B habia una pista?
+C 0x4D7E sin interrupciones
+C 0x4D7F la apaga y devuelve su casilla
+C 0x4D82 interrupciones, otra vez
+C 0x4D83 es cero?
+C 0x4D8E casilla vacia
+L 0x4D91 deshace_fin
+C 0x4D91 a partir de aqui, sin libro
+C 0x4D94 donde va el libro
+C 0x4D97 vuelve a contar las fichas
+C 0x4D9A estado de la partida
+C 0x4D9D sin pista
+C 0x4D9F numero de jugada, en BCD
+C 0x4DA2 el numero de jugada
+D 0x4DA8 0x4DAF texto_cancel  "CANCEL!"
+F 0x4DA8 7
+L 0x4DAF cuenta_fichas  Cuenta el tablero del motor y pinta los dos totales
+C 0x4DAF H y L, en BCD
+C 0x4DB2 A-1
+L 0x4DB7 cuenta_fila
+L 0x4DB9 cuenta_casilla
+C 0x4DBA es un +1?
+C 0x4DBD su color
+L 0x4DC0 cuenta_color
+C 0x4DC1 blancas, en L
+C 0x4DC4 negras, en H
+C 0x4DC6 en decimal
+L 0x4DCA cuenta_blanca
+C 0x4DCD en decimal
+L 0x4DCF cuenta_sigue
+C 0x4DD3 se salta el borde
+C 0x4DD4 el siguiente
+C 0x4DD6 0xE166 y 0xE167
+C 0x4DD9 fichas de negras, en BCD
+C 0x4DDC quien mueve
+L 0x4DE3 cuenta_pinta
+C 0x4DE4 el de abajo
+C 0x4DEA fichas de negras, en BCD
+C 0x4DED su caracter: 1 blanca, 2 negra
+L 0x4DF4 cuenta_pinta_2
+C 0x4DF5 el de arriba
+L 0x4DFB cuenta_menos
+C 0x4DFB FF es un -1; 0, vacia
+C 0x4DFF el otro color
+B 0x4E04 ===== PONER Y DAR LA VUELTA =====
+L 0x4E04 pone_ficha  Pinta la ficha nueva y suena el golpe
+C 0x4E04 se esta escribiendo el reloj?
+C 0x4E07 queda siempre en cero: el candado no cierra nada
+C 0x4E0B sin interrupciones
+C 0x4E0E que el reloj no se cuele
+C 0x4E11 su sitio en la pantalla
+C 0x4E14 su color
+C 0x4E17 sin interrupciones
+C 0x4E18 a la pantalla
+C 0x4E1B sin interrupciones
+C 0x4E1C cero
+C 0x4E1D el reloj, libre
+C 0x4E20 el golpe
+C 0x4E23 suena
+C 0x4E26 silencio
+C 0x4E29 cinco cuadros
+C 0x4E2B y espera
+C 0x4E2E silencio
+L 0x4E31 borra_casilla_escrita  Tres blancos en el marcador del que mueve
+C 0x4E31 sin interrupciones
+C 0x4E32 estado de la partida
+C 0x4E35 cero
+C 0x4E36 el de arriba?
+C 0x4E38 tres blancos
+C 0x4E3B 3 letras
+C 0x4E40 marcador de arriba, la casilla
+C 0x4E43 lo escribe
+L 0x4E47 borra_casilla_abajo
+C 0x4E47 marcador de abajo, la casilla
+C 0x4E4A lo escribe
+L 0x4E4E gira_ficha  La animacion de una ficha que se da la vuelta: siete dibujos, tres cuadros cada uno, y siete notas
+C 0x4E4F la casilla
+C 0x4E50 la jugada
+C 0x4E56 su sitio en la pantalla
+C 0x4E59 se borra del fondo: la animacion va con sprites
+C 0x4E5B a la pantalla
+C 0x4E66 B = fila, C = columna
+C 0x4E68 Y = 0x30, X = 0x20: la A-1
+C 0x4E6B 16 puntos por columna
+L 0x4E6E gira_columna
+L 0x4E75 gira_fila
+C 0x4E75 16 puntos por fila
+L 0x4E78 gira_fila_bucle
+L 0x4E7F gira_ficha_2
+C 0x4E7F la misma posicion para los dos sprites
+C 0x4E82 0xE178, y que la interrupcion los mande
+C 0x4E87 el color del primero
+C 0x4E8A quien gana la ficha
+C 0x4E8E blanco delante
+C 0x4E93 negro detras
+L 0x4E97 gira_a_negra
+C 0x4E97 negro delante
+C 0x4E9A blanco detras
+L 0x4E9C gira_ficha_3
+C 0x4E9C del dibujo 7 al 1
+C 0x4E9E siete pasos
+C 0x4EA0 sus notas
+L 0x4EA3 gira_paso
+C 0x4EA3 A, a salvo
+C 0x4EA4 el canto de un color
+C 0x4EA7 y el del otro, siete dibujos mas alla
+C 0x4EA9 dibujo del segundo sprite
+C 0x4EAC registro 1: parte alta del periodo
+C 0x4EB3 registro 0: la baja
+C 0x4EB9 volumen 14
+C 0x4EC1 tres cuadros por dibujo
+C 0x4EC3 y espera
+C 0x4EC6 A, otra vez
+C 0x4EC8 el siguiente
+C 0x4ECA silencio
+C 0x4ECD sprites, fuera
+C 0x4ED1 sin interrupciones
+C 0x4ED2 y la ficha, ya de su color, en el fondo
+C 0x4ED6 a la pantalla
+D 0x4EDC 0x4EEA notas_giro  Los siete periodos del giro: 153, 17D, 1AB, 17D, 140, 11D y 0D6
+F 0x4EDC 2
+B 0x4EEA ===== EL COMENTARIO DEL ORDENADOR =====
+L 0x4EEA comentario  Que porcentaje de fichas ha sacado el jugador, y que se le dice: POOR, FAIR, DRAW, GOOD o VERY GOOD
+C 0x4EEA blancas
+C 0x4EED el jugador lleva negras?
+C 0x4EF3 0xE167: las suyas
+L 0x4EF6 comentario_2
+C 0x4EF6 numero de jugada, en BCD
+C 0x4EF9 jugada + 3: 63 en una partida completa, porque el numero no pasa de 60
+C 0x4EFB B cuenta; E, el resto
+C 0x4EFC cero
+C 0x4EFF D = las fichas del jugador, en BCD
+L 0x4F00 divide  B = fichas x 100 / C, a base de restas en BCD
+C 0x4F01 cabe otra vez?
+C 0x4F05 no quedan fichas
+C 0x4F08 una ficha menos: presta cien
+C 0x4F0A en decimal
+L 0x4F0D divide_resta
+C 0x4F0F en decimal
+L 0x4F13 elige_comentario
+C 0x4F14 50 por ciento
+C 0x4F18 "DRAW!"
+C 0x4F1D A, a salvo
+L 0x4F20 no_empate
+C 0x4F20 menos de 33
+C 0x4F24 "POOR!"
+C 0x4F29 A, a salvo
+L 0x4F2C no_pobre
+C 0x4F2C menos de 58
+C 0x4F30 "FAIR!"
+C 0x4F35 A, a salvo
+L 0x4F38 bueno
+C 0x4F38 el nivel
+C 0x4F3B del 5 en adelante se pide menos
+C 0x4F40 niveles 1 a 4: desde el 87 por ciento
+L 0x4F42 bueno_o_muy_bueno
+L 0x4F44 solo_bueno
+C 0x4F44 "GOOD!"
+C 0x4F49 A, a salvo
+L 0x4F4C nivel_alto
+C 0x4F4C niveles 5 a 8: desde el 76 por ciento
+L 0x4F50 muy_bueno
+C 0x4F50 "VERY", y debajo "GOOD!"
+C 0x4F53 ventana, segunda linea
+C 0x4F56 4 letras
+C 0x4F59 lo escribe
+L 0x4F61 pinta_comentario
+C 0x4F61 ventana, tercera linea
+C 0x4F64 5 letras
+C 0x4F67 lo escribe
+C 0x4F6A fichas de blancas, en BCD
+C 0x4F6D fichas de negras, en BCD
+C 0x4F70 el jugador lleva negras?
+L 0x4F77 fanfarria
+C 0x4F78 la segunda voz
+C 0x4F7D gana el jugador, o empatan?
+C 0x4F80 pierde: una sola voz, 16 notas
+L 0x4F89 fanfarria_fin
+C 0x4F89 silencio
+C 0x4F8C 255 cuadros
+C 0x4F8E y espera
+C 0x4F91 ventana limpia
+C 0x4F94 el resultado, de 1 a 4: ya nadie lo usa
+L 0x4F96 fanfarria_victoria
+C 0x4F96 la primera voz, 64 pasos
+D 0x4F9E 0x4FC6 tabla_kyu  Nadie la lee. Diez filas de cuatro numeros en las letras antiguas: 19 = 9, 11 = 1 y 31-34, que no son cifras de aquella tabla. Encaja con "YOUR SKILL RANKS _ KYU" (0x56F2) y con el 1 a 4 que se guarda en la pila en 0x4F1D: un rango por nivel y resultado, que ya no se pinta
+F 0x4F9E 4
+B 0x4FC6 ===== MUSICA =====
+L 0x4FC6 toca_una_voz  B notas desde HL. No usa la interrupcion: mientras suena, el programa no hace otra cosa
+C 0x4FC6 los volumenes de una nota: baja poco a poco
+L 0x4FC9 toca_nota
+C 0x4FC9 al menos tres pasos por nota
+C 0x4FCB cero: silencio, o se alarga la anterior
+C 0x4FCC es cero?
+C 0x4FCF el tono
+C 0x4FD2 y el volumen, desde arriba
+L 0x4FD5 toca_nota_2
+L 0x4FD6 toca_paso
+C 0x4FD7 se guarda como atenuacion, a la manera del SN76489: se le da la vuelta
+C 0x4FDC volumen del canal A
+C 0x4FE3 espera fija, sin mirar el reloj de la pantalla
+C 0x4FE9 el siguiente
+L 0x4FEC toca_dos_voces  B pasos: HL la primera voz, DE la segunda
+C 0x4FEC volumenes de la primera
+C 0x4FF0 y de la segunda
+L 0x4FF4 toca_dos_notas
+C 0x4FF7 es cero?
+C 0x4FFA su tono
+C 0x4FFD y vuelta a empezar el volumen
+L 0x5001 segunda_voz
+C 0x5003 es cero?
+L 0x500F segunda_voz_2
+L 0x5010 dos_volumenes
+C 0x5010 el volumen de la segunda
+C 0x5016 el de la primera
+C 0x5020 una espera algo mas larga
+C 0x5026 el siguiente
+L 0x5029 pon_tono  Dos bytes en el formato del SN76489, el chip de sonido para el que se escribio: 1cc0llll y el resto del periodo
+C 0x502C el canal, en los bits 5 y 6
+C 0x502E a la derecha: dos por canal, que es su registro del PSG
+C 0x5038 los cuatro bits bajos del periodo
+C 0x503D cuatro mas, en el segundo byte
+C 0x5047 el byte bajo
+C 0x504A registro 0, 2 o 4
+C 0x504E y lo que queda, la parte alta
+C 0x505B registro 1, 3 o 5
+L 0x5061 pon_volumen  Un byte 1cc1vvvv: canal y atenuacion
+C 0x5064 atenuacion por volumen
+C 0x5069 el canal
+C 0x5071 registro 8, 9 o 10
+D 0x5079 0x50D2 fanfarria_voz1  La fanfarria de ganar, primera voz: 64 pasos. Un 00 es un paso sin nota nueva
+D 0x50D2 0x513E fanfarria_voz2  La segunda voz
+D 0x513E 0x5156 musica_derrota  Perder: 16 pasos
+D 0x5156 0x516A musica_un_jugador  Al entrar en "1 PLAY": 12 pasos
+D 0x516A 0x5176 musica_dos_jugadores  Al entrar en "2 PLAY": 8 pasos
+D 0x5176 0x517E musica_pista  F1 y F2: 8 pasos, cuatro notas y cuatro blancos
+D 0x517E 0x5184 musica_reloj  El aviso del reloj: cuatro pasos; el ultimo 00 lo lee ya del titulo
+D 0x5184 0x5243 titulo_voz1  La musica del titulo, primera voz: 128 pasos
+D 0x5243 0x5313 titulo_voz2  La segunda voz
+D 0x5313 0x532B volumenes_voz1  24 volumenes en el formato del SN76489, de fuerte a flojo
+F 0x5313 8
+D 0x532B 0x5343 volumenes_voz2  Los mismos, para el otro canal
+F 0x532B 8
+B 0x5343 ===== RUIDOS SUELTOS Y ESPERAS =====
+L 0x5343 pitido  La nota de elegir: 0x860D, periodo 0x0D6
+L 0x5346 nota_corta  Una nota HL a volumen 14 y una espera fija. Quien la llama la corta despues
+C 0x5349 los dos bytes, a RAM: la rutina los lee de memoria
+C 0x5350 el tono
+C 0x5353 volumen del canal A
+C 0x5355 14
+C 0x535C H = 0A: unos 2.560 pasos de espera
+L 0x5361 suena_pasa  Dos notas: hay que pasar
+C 0x5361 periodo 0x11D
+C 0x5364 suena
+C 0x5367 cuatro cuadros
+C 0x5369 y espera
+C 0x536C periodo 0x153, mas grave
+C 0x536F suena
+C 0x5372 16 cuadros
+C 0x5374 y espera
+C 0x5377 silencio
+L 0x537A espera_nota
+C 0x537B 2.496 vueltas
+L 0x5380 espera_dos_voces
+C 0x5381 2.880 vueltas
+L 0x5384 espera_fija
+C 0x5385 HL a cero?
+L 0x538B casilla_a_columna_fila  L = columna, H = fila de la jugada 0xE16B
+C 0x538B la jugada
+L 0x538E a_columna_fila  Lo mismo con la casilla A
+C 0x538E B = 9, C = 0
+L 0x5391 divide_por_9
+C 0x5395 una fila mas
+L 0x5398 divide_por_9_fin
+C 0x5398 lo que sobra, la columna
+C 0x5399 el cociente, la fila
+L 0x539B resto_191  Sin uso: espera de 191 cuadros
+L 0x539D espera_cuadros  Espera A cuadros. Los cuenta la interrupcion
+C 0x539D cuantos
+C 0x53A2 el gancho, encendido
+C 0x53A5 interrupciones, otra vez
+C 0x53A7 esperas (bits 3 y 4) y repeticion (bit 6)
+C 0x53AB bit 4: hay alguien esperando
+L 0x53AE espera_cuadros_bucle
+C 0x53AE bit 3: ya han pasado
+C 0x53B5 vuelve con las interrupciones cerradas
+L 0x53B7 suma_ficha  Una mas para el que mueve
+C 0x53B8 DE = su total, HL = donde se pinta
+C 0x53BC en BCD
+L 0x53BE guarda_total
+C 0x53BE en decimal
+L 0x53C5 resta_ficha  Una menos para el otro
+C 0x53C6 los del otro
+L 0x53CF total_del_otro
+C 0x53CF quien juega
+C 0x53D4 un jugador
+C 0x53D6 blancas o negras
+L 0x53DD total_del_que_mueve
+C 0x53DD estado de la partida
+C 0x53E2 demostracion o dos
+C 0x53E4 0xE167: blancas
+C 0x53E7 su caracter: 1 blanca, 2 negra
+C 0x53EB 0xE166: negras
+L 0x53EE total_un_jugador
+C 0x53EE estado de la partida
+C 0x53F1 marcador de arriba: el ordenador
+C 0x53F7 marcador de abajo: el jugador
+L 0x53FB total_otro_un_jugador
+C 0x53FB su caracter: 1 blanca, 2 negra
+C 0x53FE 0xE167: blancas
+C 0x5404 0xE166: negras
+L 0x5405 total_otro_donde
+C 0x5405 estado de la partida
+C 0x5408 marcador de arriba
+C 0x540E marcador de abajo
+L 0x5412 total_por_color  Con dos jugadores, blancas abajo y negras arriba
+C 0x5412 su caracter: 1 blanca, 2 negra
+L 0x5416 total_por_color_2
+C 0x5416 las blancas
+C 0x5419 marcador de abajo, las fichas
+C 0x541D las negras
+C 0x5420 marcador de arriba, las fichas
+L 0x5424 casilla_en_pantalla  DE = direccion en la VRAM de la jugada 0xE16B
+L 0x5427 casilla_en_pantalla_2
+C 0x5427 dos lineas y dos columnas antes de A-1
+L 0x542B pantalla_columna
+C 0x542B es cero?
+C 0x542E dos caracteres por columna
+C 0x542F dos columnas
+L 0x5433 pantalla_fila
+L 0x5434 pantalla_fila_bucle
+C 0x5434 dos lineas por fila
+C 0x5437 es cero?
+B 0x543E ===== NIVEL 1 Y DEMOSTRACION: JUGAR AL AZAR =====
+L 0x543E elige_al_azar  Si puede, una esquina; si no, cualquier jugada que no toque una esquina; si no, cualquiera
+C 0x543E estado de la partida
+C 0x5441 la demostracion es asi hasta el final
+C 0x5444 numero de jugada
+C 0x5447 el nivel 1, solo hasta la 34
+C 0x544B a partir de ahi piensa, sin libro
+C 0x544E donde va el libro
+C 0x5451 y con profundidad 1
+C 0x5453 profundidad del nivel
+L 0x5459 reune_jugadas
+C 0x5459 la lista, en 0xE180
+L 0x545C reune_casilla
+C 0x545C puede el +1 en esta?
+C 0x5462 A-1
+C 0x5465 H-1
+C 0x5468 A-8
+C 0x546B H-8: las esquinas se cogen siempre, y por este orden
+C 0x5470 las doce casillas pegadas a una esquina
+L 0x5475 mira_prohibidas
+C 0x5476 es una: no se apunta
+C 0x5479 el siguiente
+C 0x547D una jugada mas
+C 0x547E a la lista
+L 0x5483 reune_siguiente
+C 0x5484 el siguiente
+C 0x5486 una cualquiera de la lista
+C 0x5489 es cero?
+C 0x548A habia alguna
+C 0x548B solo quedan las malas: se repite sin mirar
+L 0x548E reune_todas
+C 0x548E puede el +1?
+L 0x5499 reune_todas_2
+C 0x549A el siguiente
+L 0x549E prohibida
+L 0x54A2 prepara_lista
+C 0x54A2 la lista de casillas
+C 0x54A6 A-1
+C 0x54A9 71 casillas, contando los bordes; C = 0
+L 0x54AD sortea  Una de las C jugadas de la lista
+C 0x54AE es cero?
+C 0x54AF no hay ninguna
+C 0x54B0 fin de la lista
+C 0x54B4 R otra vez, de 0 a 31
+L 0x54B8 sortea_resto
+C 0x54B8 el resto de dividir entre C
+C 0x54BC la jugada numero tal
+D 0x54C5 0x54D1 casillas_malas  Las que se evitan: B-1, G-1, A-2, B-2, G-2, H-2, A-7, B-7, G-7, H-7, B-8 y G-8
+F 0x54C5 12
+B 0x54D1 ===== LO QUE HACE CADA CUADRO =====
+L 0x54D1 cuadro_partida  Cuentas atras, sprites de la ficha que gira, parpadeo de la pista y reloj
+C 0x54D1 sin interrupciones
+C 0x54D5 A, a salvo
+C 0x54D6 el gancho, guardado y apagado
+C 0x54D9 el contador general
+C 0x54DD banderas
+C 0x54E0 hay alguien esperando?
+C 0x54E4 cuadros que faltan
+C 0x54E7 no ha acabado la espera
+C 0x54EA bit 3: ya
+C 0x54EC esperas (bits 3 y 4) y repeticion (bit 6)
+L 0x54EF cuadro_sprites
+C 0x54EF hay sprites que mandar?
+L 0x54F2 manda_sprites
+C 0x54F2 tabla de atributos, 0x1C00
+C 0x54F5 dos sprites
+C 0x54FB sin interrupciones
+L 0x54FC cuadro_parpadeo
+C 0x54FC contador de cuadros
+C 0x54FF uno de cada ocho cuadros
+C 0x5503 fase del parpadeo
+C 0x5506 el parpadeo, de 0 a 1
+C 0x5508 fase del parpadeo
+C 0x550B estado de la partida
+C 0x550E bit 5: cursor
+C 0x5510 A, a salvo
+C 0x5511 un `ret`: antes iluminaba la letra y el numero de la casilla
+C 0x5514 A, otra vez
+C 0x5515 bit 7: pista
+C 0x5516 que parpadee
+C 0x5519 sin interrupciones
+L 0x551A cuadro_reloj
+C 0x551A corre el reloj? Solo con dos jugadores
+C 0x551D es cero?
+L 0x5521 cuadro_fin
+C 0x5521 el gancho, como estaba
+C 0x5524 A, otra vez
+L 0x5529 nada_cursor  Un `ret`: tapa la rutina que sigue
+L 0x552A resto_ilumina  Sin uso: iluminaba la letra de la columna y el numero de la fila, con los caracteres B8-BF y B0-B7
+L 0x5530 resto_ilumina_2
+C 0x5531 es cero?
+L 0x5535 resto_ilumina_3
+C 0x553A fase del parpadeo
+C 0x5541 cero
+L 0x5547 resto_ilumina_4
+C 0x554A a la pantalla
+L 0x554E resto_ilumina_5
+C 0x554F fila del cursor
+C 0x5552 es cero?
+L 0x5558 resto_ilumina_6
+C 0x555D fase del parpadeo
+C 0x5566 a la pantalla
+L 0x556B resto_ilumina_7
+C 0x556E a la pantalla
+L 0x5573 parpadea_pista  La casilla de la pista: su color y el caracter BF por turnos
+C 0x5573 sin interrupciones
+C 0x5574 la casilla
+C 0x557A donde esta en la pantalla
+C 0x557D fase del parpadeo
+C 0x5580 que toca ahora?
+C 0x5584 el caracter BF, un hueco con marco
+L 0x5589 parpadea_ficha
+C 0x5589 una ficha del jugador
+L 0x558C parpadea_pinta
+C 0x558C a la pantalla
+C 0x558F interrupciones, otra vez
+L 0x5591 pulsado_en_demo  Gancho 0xE1FA durante la demostracion: cualquier boton la corta
+C 0x5592 A, a salvo
+C 0x5593 los dos mandos
+C 0x5596 tecla F
+C 0x5599 al titulo
+C 0x559F boton
+C 0x55A9 A, otra vez
+D 0x55AC 0x55BD pesos  Los 17 numeros del motor, que se copian a 0xE080: 04 0A 05 00 00 19 12 0F 08 0A 00 96 5E 01 30 40 07. Los de las posiciones 3 y 4 (final) y 10 (profundidad) van a cero: los pone el nivel
+F 0x55AC 17
+D 0x55BD 0x55E0 pares_viejos  Nadie los lee, salvo los seis primeros: 0x592B copia 23 bytes y los deja en 0xE091-0xE096, que el motor pisa
+F 0x55BD 2
+D 0x55E0 0x560B letras_antiguas  Restos en el juego de letras de otra maquina (la A es 1A, el 0 es 10): "1983 TSUKUDA ORIGINAL HIT ANY KEY"
+D 0x560B 0x560E tres_blancos  Para borrar la casilla escrita en el marcador
+D 0x560E 0x5618 textos_colores  "BLACK" y "WHITE"
+F 0x560E 5
+D 0x5618 0x5622 letras_antiguas_2  Restos: "WHITE COM2"
+D 0x5622 0x5628 texto_select  "SELECT"
+D 0x5628 0x5665 letras_antiguas_3  Restos: "AUTO", "S1 MANUAL", "S2 BLACK", "WHITE", "LEVEL1:8", "TRY AGAIN", "PASS"
+D 0x5665 0x566C textos_you_are  "YOU" y "ARE", que no se pintan: la frase empieza en el "PASS"
+D 0x566C 0x5673 texto_pass  "PASS", un blanco y dos cierres de admiracion
+F 0x566C 7
+D 0x5673 0x5679 texto_moment  "MOMENT"
+F 0x5673 6
+D 0x5679 0x567C letras_antiguas_4  Resto: "ENT"
+D 0x567C 0x5682 texto_wait  "WAIT A"
+F 0x567C 6
+D 0x5682 0x5687 letras_antiguas_5  Resto de "THINKING": "KING" y un blanco
+D 0x5687 0x568E texto_the_end  "THE END"
+F 0x5687 7
+D 0x568E 0x56A6 letras_antiguas_6  Restos: "B:2", "W:2", "A:H" y "PLAY BACK"
+D 0x56A6 0x56AB texto_hint  "HINT!"
+F 0x56A6 5
+D 0x56AB 0x56C0 letras_antiguas_7  Restos: "YES", "NO" y "EXCELLENT"
+D 0x56C0 0x56DC textos_comentario  De siete en siete: "GOOD!", "DRAW!!!", "FAIR!!!", "POOR!!!". Solo se pintan cinco letras
+F 0x56C0 7
+D 0x56DC 0x570C letras_antiguas_8  Restos: "YOUR SKILL RANKS KYU", "S1 OR S2 PUSH", "SECRET" y "V1;TSUOM"
+D 0x570C 0x5784 sprites_giro  Quince dibujos de 8 x 8: uno vacio, siete de un lado de la ficha (del disco entero al canto) y siete del otro
+F 0x570C 8
+B 0x5784 ===== TROZOS LLAMADOS DESDE MEDIO PROGRAMA =====
+L 0x5784 pinta_dos_lineas  Un texto donde diga DE y el siguiente, de cinco letras, en la tercera linea de la ventana
+C 0x5784 lo escribe
+C 0x5787 sin interrupciones
+C 0x5788 tercera linea
+C 0x578B cinco letras
+C 0x578D lo escribe
+L 0x5790 atributos_a_vram  Los ocho bytes de atributos de 0xE178
+C 0x5790 atributos del primer sprite
+C 0x5793 0x1C00
+C 0x5796 8 letras
+C 0x5799 lo escribe
+C 0x579C sin interrupciones
+L 0x579E pantalla_en_blanco  Las 768 casillas a cero
+C 0x579E la tabla de nombres
+C 0x57A1 cero
+L 0x57A5 pantalla_en_blanco_bucle
+C 0x57A5 a la pantalla
+C 0x57A8 sin interrupciones
+C 0x57AA A se conserva para el `jr`
+L 0x57B2 pinta_level_arriba
+C 0x57B2 fila del nivel 1, a la izquierda del numero
+L 0x57B5 pinta_level
+C 0x57B5 "LEVEL"
+C 0x57B8 5 letras
+C 0x57BB lo escribe
+L 0x57BE prepara_menu
+C 0x57BE sprites, a cero
+C 0x57C1 y mandados
+C 0x57C4 el codigo de `ret`
+C 0x57C6 pulsar ya no llama a nadie
+L 0x57CA elige_negras
+C 0x57CA color del que mueve: 01 blancas, FF negras
+C 0x57CE ya lo estaba
+C 0x57D1 negras: el jugador abre
+C 0x57D4 color del que mueve: 01 blancas, FF negras
+C 0x57D7 cero
+C 0x57D8 borra el puntero de "WHITE"
+C 0x57DB a la pantalla
+C 0x57DE sin interrupciones
+C 0x57DF el puntero
+C 0x57E1 y lo pone en "BLACK"
+C 0x57E4 a la pantalla
+C 0x57E7 sin interrupciones
+L 0x57EB elige_blancas
+C 0x57EB color del que mueve: 01 blancas, FF negras
+C 0x57EF ya lo estaba
+C 0x57F1 blancas: abre el ordenador
+C 0x57F4 color del que mueve: 01 blancas, FF negras
+C 0x57F7 cero
+C 0x57F8 borra el puntero de "BLACK"
+C 0x57FB a la pantalla
+C 0x57FE sin interrupciones
+C 0x57FF el puntero
+C 0x5801 y lo pone en "WHITE"
+C 0x5804 a la pantalla
+L 0x5807 elige_blancas_nada
+C 0x5807 no vuelve al que llamo: sin pitido
+L 0x580B nombres_segun_color  Abajo el color del jugador, arriba el del ordenador
+C 0x580B color del que mueve: 01 blancas, FF negras
+C 0x580E "BLACK"
+C 0x5811 abajo
+C 0x5814 el jugador lleva negras?
+C 0x5815 A, a salvo
+C 0x5818 no: "BLACK" arriba
+L 0x581B nombres_1
+C 0x581B 5 letras
+C 0x581E lo escribe
+C 0x5821 sin interrupciones
+C 0x5822 A, otra vez
+C 0x5823 y "WHITE" en el otro
+C 0x5828 marcador de abajo, el color
+L 0x582B nombres_2
+C 0x582B 5 letras
+C 0x582D lo escribe
+L 0x5830 marcadores_y_centro
+C 0x5833 sin interrupciones
+L 0x5837 prepara_turno  Guarda el estado, recupera el cursor de este jugador y, si son dos, pone el reloj a cero
+C 0x5837 estado de la partida
+C 0x583A cursor del jugador unico, o de blancas
+C 0x583D dos jugadores?
+C 0x5842 mueve el de arriba?
+C 0x5847 cursor de negras
+L 0x584A prepara_turno_2
+C 0x584A columna del cursor
+C 0x584F uno solo: sin reloj
+C 0x5853 minutos y segundos a cero
+C 0x5856 60 cuadros por segundo
+C 0x5858 cuadros para el segundo siguiente
+C 0x585B el reloj, en marcha
+L 0x5861 lee_mandos
+C 0x5861 lectura con antirrebote
+C 0x5864 la proxima, dentro de dos cuadros
+C 0x5866 cuadros hasta leer los mandos
+L 0x586A guarda_registros
+C 0x586A sin interrupciones
+C 0x5872 A, a salvo
+L 0x5876 repone_registros
+C 0x5876 A, otra vez
+L 0x5881 titulo_dos_jugadores
+C 0x5884 el codigo de `ret`
+C 0x5886 pulsar ya no llama a nadie
+L 0x588C resto_588c  Sin uso: escribia un texto en los dos marcadores y entraba en el modo de dos
+C 0x588D lo escribe
+C 0x5890 sin interrupciones
+C 0x5891 7 letras
+C 0x5893 marcador de abajo, el nombre
+C 0x5896 lo escribe
+C 0x5899 sin interrupciones
+L 0x589D sale_del_titulo
+C 0x589D silencio
+L 0x58A3 resto_58a3  Sin uso: preparaba la pantalla como 0x446B
+C 0x58AF estado de la partida
+L 0x58B3 entra_un_jugador
+D 0x58B9 0x58C0 texto_move  "MOVE", dos blancos y el "1" de la primera jugada
+F 0x58B9 7
+D 0x58C0 0x58C5 texto_level  "LEVEL"
+F 0x58C0 5
+D 0x58C5 0x58D3 textos_player  "PLAYER1" y "PLAYER2"
+F 0x58C5 7
+D 0x58D3 0x58DB textos_move_now  "MOVE" y "NOW!"
+F 0x58D3 4
+D 0x58DB 0x58E4 texto_hit  Sin uso: "X!&", "HIT" y una "L"
+D 0x58E4 0x58EC textos_try_again  "TRY" y "AGAIN"
+F 0x58E4 3,5
+D 0x58EC 0x58F2 texto_player  "PLAYER"
+F 0x58EC 6
+D 0x58F2 0x58F8 texto_cpu  "CPU" y tres blancos
+F 0x58F2 6
+D 0x58F8 0x58FC texto_very  "VERY"
+F 0x58F8 4
+D 0x58FC 0x5904 texto_for_start  Sin uso: "FOR" y "START"
+F 0x58FC 3,5
+L 0x5904 abre_el_otro  El primer turno es del ordenador
+C 0x5904 interrupciones, otra vez
+C 0x5905 16 cuadros
+C 0x5907 y espera
+C 0x590A sin interrupciones
+L 0x590E pon_y_abre
+C 0x590E a la pantalla
+C 0x5911 interrupciones, otra vez
+L 0x5913 limpia_y_esconde
+C 0x5913 ventana limpia
+L 0x5919 sprites_fuera
+C 0x591C bit 5: hay sprites que mandar
+C 0x591F que la interrupcion no los mande
+L 0x5922 resto_5922  Sin uso: cargaba "PLAYER"
+C 0x5922 "PLAYER"
+L 0x5925 apaga_demo
+C 0x5925 estado de la partida
+C 0x5928 bit 0: ya no juegan solos
+L 0x592B pesos_y_menu
+C 0x592B los pesos del motor
+C 0x592E los pesos y variables del motor
+C 0x5931 23 bytes: seis de mas
+C 0x5934 de golpe
+L 0x5939 espera_solo_boton
+C 0x593C los dos codigos, a FF
+L 0x5942 mira_segundo_mando
+C 0x5943 lo pulsado por el jugador 2
+C 0x5947 es cero?
+C 0x5949 nada: a cero
+C 0x594A y vuelve al que llamo a 0x4183
+L 0x594C resto_594c  Sin uso: apuntaba a una rutina que ya no esta en su sitio
+C 0x594C A, a salvo
+L 0x5954 recuento_empieza
+C 0x5954 ocho fichas por fila
+C 0x5956 fichas que faltan en la fila
+L 0x595C recuento_fila  Descuenta la fila; a cero, vuelve a ocho
+C 0x595C fichas que faltan en la fila
+C 0x5960 es cero?
+L 0x5969 recuento_fila_2
+C 0x5969 fichas que faltan en la fila
+C 0x596D es cero?
+L 0x5972 resto_5972  Sin uso
+C 0x5972 fila del cursor
+L 0x5978 resto_5978  Sin uso: cuatro letras
+C 0x5978 4 letras
+C 0x597A lo escribe
+L 0x597D resto_597d  Sin uso: una casilla vacia; solo la llama el codigo tapado de 0x552A
+C 0x597F a la pantalla
+L 0x5982 calla_y_apaga
+C 0x5982 silencio
+C 0x5985 0xE162: bit 5, el limite de tiempo que ya no esta
+C 0x5988 bit 5 de 0xE162: nadie lo enciende
+L 0x598B sprites_pendientes
+C 0x598B hay ficha girando?
+C 0x5993 si: sus atributos, a la VRAM
+L 0x5999 sprites_en_marcha
+C 0x5999 posicion del primero
+C 0x599C bit 5: hay sprites que mandar
+C 0x599F bit 5: que la interrupcion los mande
+L 0x59A2 resto_59a2  Sin uso
+C 0x59A7 y espera
+C 0x59AA bit 5: hay sprites que mandar
+L 0x59B0 pantalla_de_dos
+C 0x59B9 "PLAYER1"
+C 0x59BC 7 letras
+C 0x59BF arriba
+C 0x59C2 lo escribe
+C 0x59C5 sin interrupciones
+C 0x59C6 y detras "PLAYER2"
+C 0x59C8 abajo
+C 0x59CB lo escribe
+C 0x59CE estado de la partida
+D 0x59D2 0x59D7 texto_time  "TIME" y un blanco
+F 0x59D2 5
+L 0x59D7 avisa_tecla  Durante la partida: guarda lo pulsado y despierta a quien espera
+C 0x59D7 lo pulsado, para comparar la proxima vez
+C 0x59DC 0xE1B5 = 0: hay tecla
+L 0x59E2 nada_pulsado  Si no hay nada, lo apunta y vuelve un nivel mas arriba
+L 0x59E5 nada_pulsado_2
+C 0x59E8 asi la misma tecla vuelve a valer
+C 0x59EB no vuelve a 0x4165
+L 0x59ED resto_59ed  Sin uso
+L 0x59F3 tecla_del_que_mueve  A = tecla del jugador 1, B = la del jugador 2: se queda con la que toque
+C 0x59F3 la ultima tecla
+C 0x59F6 estado de la partida
+C 0x59F9 un jugador: siempre la primera
+C 0x59FC durante el menu de repetir valen las dos
+C 0x59FF es cero?
+C 0x5A01 su caracter: 1 blanca, 2 negra
+C 0x5A05 blancas usan el primer mando
+C 0x5A08 y negras el segundo
+C 0x5A09 la ultima tecla
+L 0x5A0C tecla_de_blancas
+C 0x5A0C es cero?
+C 0x5A0D ha tocado algo?
+C 0x5A0E no: sigue esperando
+L 0x5A12 mueve_el_cursor
+C 0x5A12 menos de 14: no es la cruceta
+C 0x5A15 ni 18 o mas
+C 0x5A18 la columna
+C 0x5A1B izquierda
+L 0x5A1F cursor_menos
+C 0x5A20 en la primera no se mueve
+C 0x5A23 y la escribe en el marcador
+L 0x5A26 cursor_no_izquierda
+C 0x5A26 derecha
+L 0x5A2A cursor_mas
+C 0x5A2B pasada la octava
+L 0x5A33 cursor_fila
+C 0x5A33 la fila
+C 0x5A34 arriba
+C 0x5A38 abajo
+L 0x5A3A resto_5a3a  Sin uso: escribir en la VRAM con espera
+B 0x5A41 ===== EL LIMITE DE TIEMPO QUE YA NO ESTA =====
+L 0x5A41 resto_pensar_con_limite  Sin uso: copiaba el tablero, contaba cuadros y, si se acababa el tiempo, jugaba una legal
+C 0x5A41 guarda el tablero en 0xE500
+C 0x5A44 0x1600 cuadros en dos cuentas
+C 0x5A47 0xE162: bit 5, el limite de tiempo que ya no esta
+C 0x5A4A bit 5: contando
+C 0x5A4C a pensar
+L 0x5A4F resto_limite_fin
+C 0x5A4F 0xE162: bit 5, el limite de tiempo que ya no esta
+C 0x5A54 una direccion sin corregir: con el programa en 0x0000, 0x4B00 seria esta
+L 0x5A57 cuadro_gancho  Lo que hace de verdad cada cuadro
+C 0x5A57 0xE162: bit 5, el limite de tiempo que ya no esta
+C 0x5A5A bit 5: el limite de tiempo. Nadie lo enciende
+C 0x5A5E `jp` a 0x54D1
+C 0x5A61 y los mandos
+L 0x5A64 limite_cuenta  No se llega: la cuenta atras de aquel limite
+C 0x5A64 posiciones que quedan por mirar
+C 0x5A67 la cuenta baja
+C 0x5A6C la alta
+C 0x5A70 se acabo: el tablero, como estaba
+L 0x5A73 limite_prueba
+C 0x5A74 la primera casilla de la lista
+C 0x5A76 0x4754 ya no es una rutina, sino mitad de otra
+L 0x5A80 limite_juega
+C 0x5A80 la jugada del motor
+C 0x5A83 y a la pila de siempre
+D 0x5A89 0x5A8A suelto_5a89  Un 1C suelto
+L 0x5A8A copia_tablero  Sin uso: el tablero a 0xE500
+C 0x5A8A el tablero del motor
+C 0x5A93 de golpe
+L 0x5A99 repone_tablero  No se llega: el tablero desde 0xE500
+C 0x5A9C el tablero del motor
+C 0x5AA2 de golpe
+C 0x5AA4 la lista de vacias
+L 0x5AA8 resto_5aa8  Sin uso: salto a 0x12DC, una direccion de cuando el programa empezaba en 0x0000
+C 0x5AA8 A, otra vez
+C 0x5AA9 A, a salvo
+L 0x5AAF resto_5aaf  Sin uso: salto a 0x132E
+C 0x5AAF A, a salvo
+L 0x5AB6 resto_5ab6  Sin uso: nueve letras
+C 0x5AB6 9 letras
+C 0x5AB9 lo escribe
+L 0x5ABC resto_5abc  Sin uso: ocho letras
+C 0x5ABC 8 letras
+C 0x5ABF lo escribe
+L 0x5AC2 resto_5ac2  Sin uso: llama a 0x1004 y salta a 0x16DE
+L 0x5AC8 piensa_la_pista
+C 0x5AC8 sin interrupciones
+C 0x5ACC interrupciones, otra vez
+L 0x5ACE resto_5ace  Sin uso
+C 0x5ACE sin interrupciones
+L 0x5AD2 pinta_move_now  "BLACK" o "WHITE", "MOVE" y "NOW!"
+C 0x5AD2 sin interrupciones
+C 0x5AD3 "BLACK"
+C 0x5AD6 su caracter: 1 blanca, 2 negra
+C 0x5AD9 blancas?
+C 0x5ADC cinco mas alla: "WHITE"
+L 0x5AE0 pinta_move_now_2
+C 0x5AE0 primera linea
+C 0x5AE3 5 letras
+C 0x5AE6 lo escribe
+C 0x5AE9 sin interrupciones
+C 0x5AEA "MOVE"
+C 0x5AED segunda
+C 0x5AF0 4 letras
+C 0x5AF2 lo escribe
+C 0x5AF5 sin interrupciones
+C 0x5AF6 "NOW!", en la tercera
+C 0x5AF9 4 letras
+C 0x5AFB lo escribe
+C 0x5AFE sin interrupciones
+C 0x5AFF una espera corta
+L 0x5B00 pinta_move_now_espera
+C 0x5B03 interrupciones, otra vez
+L 0x5B05 limpia_pista
+C 0x5B05 sin interrupciones
+L 0x5B09 piensa_con_presupuesto
+C 0x5B09 0x3000: 12.288 posiciones como mucho
+C 0x5B0C la cuenta la lleva 0xBF90
+L 0x5B12 resto_5b12  Sin uso: descontaba 0xE176
+C 0x5B12 posiciones que quedan por mirar
+C 0x5B16 posiciones que quedan por mirar
+L 0x5B1A nombre_del_color  HL = "BLACK" o "WHITE"
+C 0x5B1A "BLACK"
+C 0x5B1D su caracter: 1 blanca, 2 negra
+C 0x5B21 negras
+C 0x5B22 cinco mas alla
+L 0x5B27 resto_5b27  Sin uso
+L 0x5B28 resto_5b28  Sin uso
+C 0x5B28 lo escribe
+C 0x5B2B interrupciones, otra vez
+L 0x5B2D pinta_player_dos
+C 0x5B2D "PLAYER"
+C 0x5B30 abajo
+C 0x5B33 6 letras
+C 0x5B36 lo escribe
+C 0x5B39 sin interrupciones
+C 0x5B3A detras van "CPU" y tres blancos, arriba
+C 0x5B3D 6 letras
+C 0x5B3F lo escribe
+B 0x5B42 ===== EL RELOJ DE LAS PARTIDAS DE DOS =====
+L 0x5B42 reloj  Cuanto lleva pensando el que mueve, en minutos y segundos
+C 0x5B42 se esta pintando una ficha?
+C 0x5B45 es cero?
+C 0x5B46 si: este cuadro no cuenta
+C 0x5B47 cuadros que faltan para el segundo
+C 0x5B4C 60: en un MSX a 50 Hz el reloj atrasa
+C 0x5B4E segundos, en BCD
+C 0x5B54 en decimal
+C 0x5B56 un minuto?
+C 0x5B5E minutos
+C 0x5B61 en decimal
+C 0x5B63 una hora?
+C 0x5B68 vuelta a cero
+C 0x5B6A y el aviso, cinco veces
+L 0x5B6C reloj_avisa_hora
+C 0x5B70 silencio
+C 0x5B74 el siguiente
+L 0x5B79 reloj_avisa_minuto
+C 0x5B79 un aviso por minuto
+C 0x5B7C silencio
+L 0x5B7F reloj_pinta
+C 0x5B7F que nadie escriba a la vez
+C 0x5B81 escribiendo el reloj
+C 0x5B84 sin interrupciones
+C 0x5B85 los minutos
+C 0x5B88 donde se arman las cinco letras
+C 0x5B8E las decenas, si son cero
+C 0x5B93 se quitan
+L 0x5B95 reloj_pinta_2
+C 0x5B96 dos columnas
+C 0x5B98 ":"
+C 0x5B9C dos columnas
+C 0x5B9D los segundos
+C 0x5BA3 debajo de "TIME"
+C 0x5BA6 5 letras
+C 0x5BAC sin interrupciones
+C 0x5BAD cero
+C 0x5BAE libre
+L 0x5BB2 dos_cifras  Un numero BCD, en dos letras: primero las unidades
+C 0x5BB3 A, a salvo
+C 0x5BB6 en letra
+C 0x5BBA A, otra vez
+C 0x5BBB las decenas
+B 0x5BC7 ===== PLAY BACK? =====
+L 0x5BC7 menu_repetir  "PLAY BACK? NO / YES". Si nadie contesta, vuelve al titulo
+C 0x5BC9 valen los dos mandos
+C 0x5BCC ventana limpia
+C 0x5BCF sin interrupciones
+C 0x5BD0 el texto
+C 0x5BD6 sin interrupciones
+C 0x5BD7 diez vueltas; C = 0, "NO"
+L 0x5BDA menu_repetir_vuelta
+C 0x5BDB 1.152 lecturas por vuelta
+L 0x5BDE menu_repetir_mira
+C 0x5BDF los mandos, sin esperar a la interrupcion
+C 0x5BE2 tecla del jugador 1
+C 0x5BE5 boton
+C 0x5BEA arriba
+C 0x5BEF abajo
+C 0x5BF6 estaba en "NO"?
+C 0x5BFD el pitido de elegir
+C 0x5C00 silencio
+C 0x5C03 borra el puntero de "NO"
+C 0x5C06 cero
+C 0x5C07 a la pantalla
+C 0x5C0A sin interrupciones
+C 0x5C0B y lo pone en "YES"
+C 0x5C0E el puntero
+C 0x5C10 a la pantalla
+C 0x5C13 sin interrupciones
+C 0x5C16 C = 1: "YES"
+L 0x5C1C menu_repetir_no
+C 0x5C1E cero
+C 0x5C22 ya estaba en "NO"
+C 0x5C25 el pitido de elegir
+C 0x5C28 silencio
+C 0x5C2B borra el puntero de "YES"
+C 0x5C2E cero
+C 0x5C2F a la pantalla
+C 0x5C32 sin interrupciones
+C 0x5C33 y lo pone en "NO"
+C 0x5C36 el puntero
+C 0x5C38 a la pantalla
+C 0x5C3B sin interrupciones
+L 0x5C44 menu_repetir_sigue
+L 0x5C45 menu_repetir_cuenta
+C 0x5C4C el siguiente
+C 0x5C4E se acabo el tiempo: al titulo
+L 0x5C51 menu_repetir_elegido
+C 0x5C51 el pitido de elegir
+C 0x5C54 silencio
+C 0x5C59 cero
+C 0x5C5B "NO": al titulo
+C 0x5C5E "YES"
+D 0x5C61 0x5C81 lista_play_back  Direccion, longitud y letras: "PLAY", "BACK?", el puntero con "NO" y "YES". Acaba en FF
+F 0x5C61 w2,4,w2,5,w2,3,w2,3,1
+B 0x5C81 ===== LAS TECLAS F =====
+L 0x5C81 tecla_f
+C 0x5C81 estado de la partida
+C 0x5C84 hay una pista a la vista?
+C 0x5C89 y un F2 ya gastado?
+C 0x5C8E con una pista a la vista no vale ninguna de las dos
+L 0x5C93 tecla_f_2
+C 0x5C93 ventana limpia
+C 0x5C96 sin interrupciones
+C 0x5C97 el pitido de elegir
+C 0x5C9A silencio
+C 0x5C9D cual de las tres
+C 0x5CA1 cero
+C 0x5CA2 y se da por atendida
+C 0x5CA5 bit 5: F1
+C 0x5CAA bit 6: F2
+L 0x5CAF tecla_f_nada
+C 0x5CAF cero
+C 0x5CB0 lo pulsado por el jugador 1
+C 0x5CB3 lo pulsado por el jugador 2
+C 0x5CB6 teclas F pulsadas
+C 0x5CB9 a seguir eligiendo casilla
+L 0x5CBC resto_menu_f  Sin uso: un menu "SELECT: HINT / CANCEL" que se abria con una sola tecla. Lo sustituyen F1 y F2
+L 0x5CC4 resto_menu_f_otra
+L 0x5CC5 resto_menu_f_espera
+C 0x5CC8 tecla F?
+C 0x5CCD boton?
+C 0x5CD2 arriba?
+C 0x5CD7 abajo?
+L 0x5CDC resto_menu_f_mueve
+C 0x5CDE arriba?
+C 0x5CE3 cero
+L 0x5CE8 resto_menu_f_baja
+C 0x5CEA A, a salvo
+C 0x5CEB el pitido de elegir
+C 0x5CEE silencio
+C 0x5CF1 A, otra vez
+C 0x5CF2 arriba?
+C 0x5CF7 ventana, tercera linea
+C 0x5CFA cero
+C 0x5CFB a la pantalla
+C 0x5CFE sin interrupciones
+C 0x5CFF ventana, cuarta linea
+C 0x5D02 el puntero
+C 0x5D04 a la pantalla
+C 0x5D07 sin interrupciones
+L 0x5D0E resto_menu_f_arriba
+C 0x5D0E cero
+L 0x5D16 resto_menu_f_sube
+C 0x5D16 ventana, cuarta linea
+C 0x5D19 cero
+C 0x5D1A a la pantalla
+C 0x5D1D sin interrupciones
+C 0x5D1E ventana, tercera linea
+C 0x5D21 el puntero
+C 0x5D23 a la pantalla
+C 0x5D26 sin interrupciones
+L 0x5D2D resto_menu_f_elige
+C 0x5D2D A, a salvo
+C 0x5D2E el pitido de elegir
+C 0x5D31 silencio
+C 0x5D34 A, otra vez
+C 0x5D35 tecla F?
+C 0x5D3B cero
+L 0x5D43 es_boton  Z si (HL) es 10, una tecla F, o 20, el boton
+L 0x5D4B boton_del_dos
+C 0x5D4C 20, que es lo que queda en A
+C 0x5D50 o 10
+L 0x5D57 pinta_texto  BC letras de HL en la direccion DE de la pantalla
+C 0x5D57 sin interrupciones
+C 0x5D5B sin interrupciones
+L 0x5D5D pinta_letra  La letra A en la direccion DE
+C 0x5D5D sin interrupciones
+C 0x5D5E a la pantalla
+C 0x5D61 sin interrupciones
+L 0x5D63 pregunta_cambiar  "MOVE CHANGE? NO / YES". Acarreo = "YES"
+C 0x5D63 ventana limpia
+C 0x5D66 sin interrupciones
+C 0x5D67 la pregunta
+C 0x5D6A empieza en "NO"
+L 0x5D6B pregunta_bucle
+C 0x5D6B A, a salvo
+C 0x5D6F la ultima tecla
+C 0x5D72 boton
+C 0x5D76 A, otra vez
+L 0x5D7C pregunta_fin
+C 0x5D7C A, otra vez
+L 0x5D7E pregunta_mueve
+C 0x5D7E la ultima tecla
+C 0x5D81 A, a salvo
+C 0x5D82 arriba
+C 0x5D86 A, otra vez
+C 0x5D87 ya estaba en "NO"
+C 0x5D88 cero
+C 0x5D89 borra el puntero de "YES"
+C 0x5D8C a la pantalla
+C 0x5D8F sin interrupciones
+C 0x5D90 el puntero
+C 0x5D92 y lo pone en "NO"
+C 0x5D95 a la pantalla
+C 0x5D98 sin interrupciones
+C 0x5D99 el pitido de elegir
+C 0x5D9C silencio
+C 0x5D9F cero
+L 0x5DA1 pregunta_abajo
+C 0x5DA1 abajo?
+C 0x5DA5 A, otra vez
+C 0x5DA6 ya estaba en "YES"
+C 0x5DA7 cero
+C 0x5DA8 borra el puntero de "NO"
+C 0x5DAB a la pantalla
+C 0x5DAE sin interrupciones
+C 0x5DAF el puntero
+C 0x5DB1 y lo pone en "YES"
+C 0x5DB4 a la pantalla
+C 0x5DB7 sin interrupciones
+C 0x5DB8 el pitido de elegir
+C 0x5DBB silencio
+C 0x5DBE acarreo: "YES"
+L 0x5DC0 pinta_pregunta
+C 0x5DC0 "MOVE"
+C 0x5DC3 ventana, primera linea
+C 0x5DC6 4 letras
+C 0x5DC9 lo escribe
+C 0x5DCC sin interrupciones
+C 0x5DCD "CHANGE?"
+C 0x5DD0 7 letras
+C 0x5DD2 ventana, segunda linea
+C 0x5DD5 lo escribe
+C 0x5DD8 sin interrupciones
+C 0x5DD9 el puntero y "NO"
+C 0x5DDC 3 letras
+C 0x5DDE lo escribe
+C 0x5DE1 sin interrupciones
+C 0x5DE2 "YES"
+C 0x5DE5 3 letras
+C 0x5DE7 lo escribe
+C 0x5DEA sin interrupciones
+L 0x5DEC recuadro_si_se_mueve
+C 0x5DEC la ultima tecla
+C 0x5DEF no se ha pulsado nada
+D 0x5DF4 0x5DF7 texto_a1  "A-1"
+F 0x5DF4 3
+D 0x5DF7 0x5E04 textos_change  "CHANGE?", el puntero con "NO" y "YES"
+F 0x5DF7 7,3,3
+D 0x5E04 0x5E22 lista_menu_f  Solo la lee el menu sin uso de 0x5CBC: "SELECT", el puntero con "HINT" y "CANCEL"
+F 0x5E04 w2,6,w2,5,w2,6,1
+L 0x5E22 aviso_del_reloj  Cuatro pasos de musica
+C 0x5E2A silencio
+L 0x5E2D resto_5e2d  Sin uso: lo que queda de un bucle de espera
+C 0x5E30 el siguiente
+C 0x5E33 el siguiente
+L 0x5E36 repite_marcador
+C 0x5E36 dos jugadores?
+C 0x5E3A empieza el de arriba
+L 0x5E3E repite_marcador_uno
+L 0x5E40 repite_marcador_2
+C 0x5E40 bit 6 de 0xE161
+L 0x5E43 repite_vuelve
+C 0x5E43 estado de la partida
+C 0x5E46 un jugador: nada
+C 0x5E49 su caracter: 1 blanca, 2 negra
+C 0x5E4C blancas, abajo
+C 0x5E4E negras: bit 3, arriba
+L 0x5E53 centro_y_time
+L 0x5E56 pinta_time_mal  "TIME" en 0x9597. El sitio es 0x7897: en la VRAM cae en 0x1597, dentro de los dibujos de los caracteres B2 y B3
+C 0x5E56 "TIME"
+C 0x5E59 la VRAM solo mira 14 bits: 0x1597
+C 0x5E5C 5 letras
+C 0x5E5F lo escribe
+D 0x5E62 0x5E63 suelto_5e62  Un FF suelto
+L 0x5E63 prepara_vdp_y_cuenta
+C 0x5E66 2.001 bytes de RAM que borrar
+D 0x5E6A 0x5E6D sueltos_5e6a  E5, FF y FF
+L 0x5E6D limpia_y_sigue  Tabla de nombres, sprites y el principio de la RAM, a cero
+C 0x5E6D sin interrupciones
+C 0x5E6E la tabla de nombres
+L 0x5E74 limpia_y_sigue_bucle
+C 0x5E74 cero
+C 0x5E75 a la pantalla
+C 0x5E78 sin interrupciones
+C 0x5E7F la pila, otra vez
+C 0x5E85 atributos del primer sprite
+C 0x5E88 0x1C00
+C 0x5E8B 8 letras
+C 0x5E91 sin interrupciones
+C 0x5E92 nadie usa este A
+C 0x5E94 ni este B: lo pisa la linea siguiente
+C 0x5E96 0x201 bytes desde 0xE000
+D 0x5E9F 0x5EA0 suelto_5e9f  Un FF suelto
+B 0x5EA0 ===== PASAR, Y UN MENU AL QUE NO SE LLEGA =====
+L 0x5EA0 pasa_o_tecla_f
+C 0x5EA0 boton: juega el ordenador
+L 0x5EA8 menu_al_pasar  Sin uso en la practica: un menu con una tecla F cuando toca pasar. 0x604D exige ver el boton en dos lecturas seguidas y 0x7D71 solo da la tecla F una vez de cada 64
+C 0x5EA8 dos jugadores: no hay menu
+C 0x5EAD no es una tecla F
+C 0x5EB2 ventana limpia
+C 0x5EB5 sin interrupciones
+C 0x5EB6 y la direccion del texto esta mal: 0x6616 es relleno (FF en la otra version)
+C 0x5EBC sin interrupciones
+C 0x5EBD B = 0: la primera opcion
+L 0x5EBF menu_al_pasar_bucle
+C 0x5EC3 la ultima tecla
+C 0x5EC6 otra vez la tecla F: lo cierra
+L 0x5ECC menu_al_pasar_cierra
+C 0x5ECC que no vuelvan a sonar los pitidos de pasar
+C 0x5ECE 55 = no repetir los pitidos de pasar
+L 0x5ED4 menu_al_pasar_boton
+C 0x5ED4 boton?
+C 0x5EDA la segunda opcion?
+C 0x5EDF periodo 0x080
+C 0x5EE2 suena
+C 0x5EE5 la espera no mira este 20
+C 0x5EEA silencio
+L 0x5EF0 menu_al_pasar_arriba
+C 0x5EF0 arriba?
+C 0x5EFB cero
+C 0x5EFC tambien mal: 0x97D7 cae en los dibujos, no en la pantalla
+C 0x5EFF a la pantalla
+C 0x5F02 sin interrupciones
+C 0x5F03 el puntero
+C 0x5F05 lo mismo
+C 0x5F08 a la pantalla
+L 0x5F0D menu_al_pasar_pitido
+C 0x5F0E el pitido de elegir
+C 0x5F11 silencio
+L 0x5F18 menu_al_pasar_abajo
+C 0x5F18 abajo?
+C 0x5F23 cero
+C 0x5F24 y aqui
+C 0x5F27 a la pantalla
+C 0x5F2A sin interrupciones
+C 0x5F2D y aqui
+L 0x5F35 menu_al_pasar_sigue
+L 0x5F39 menu_al_pasar_pinta
+C 0x5F39 a la pantalla
+C 0x5F3C sin interrupciones
+L 0x5F40 suena_al_pasar
+C 0x5F40 55 = no repetir los pitidos de pasar
+C 0x5F43 se viene de cerrar aquel menu?
+C 0x5F47 55 = no repetir los pitidos de pasar
+L 0x5F4E centro_y_time_2
+C 0x5F51 estado de la partida
+C 0x5F54 un jugador: sin reloj
+L 0x5F5A deshace_al_pasar  La segunda opcion de ese menu: volver atras
+C 0x5F5A el cursor, a A-1
+C 0x5F5D columna del cursor
+C 0x5F60 su caracter: 1 blanca, 2 negra
+C 0x5F63 el otro color
+C 0x5F65 su caracter: 1 blanca, 2 negra
+C 0x5F68 estado de la partida
+C 0x5F6B bit 5: hay cursor
+L 0x5F70 resto_5f70  Sin uso
+C 0x5F70 cero
+C 0x5F71 1 = en el menu de repetir
+L 0x5F77 sigue_eligiendo  De vuelta de F1 o F2
+C 0x5F7A ventana limpia
+C 0x5F7D sin interrupciones
+C 0x5F84 sin tocar el reloj ni el cursor
+L 0x5F87 menu_al_pasar_nivel
+C 0x5F88 nivel, de 1 a 8
+C 0x5F8B del 4 en adelante, nada
+C 0x5F91 estado de la partida
+L 0x5F97 resto_5f97  Sin uso: pintaba una lista de textos
+C 0x5F97 sin interrupciones
+C 0x5F9B interrupciones, otra vez
+C 0x5F9E botones ya vistos
+L 0x5FA2 espera_boton_nuevo  Hasta que se pulse algo que no estuviera ya pulsado
+C 0x5FA5 lo que habia
+C 0x5FA8 lo que hay ahora
+C 0x5FA9 botones de ahora
+C 0x5FAD botones ya vistos
+C 0x5FB0 A, otra vez
+C 0x5FB1 lo que ha cambiado
+C 0x5FB2 y esta pulsado
+C 0x5FB3 es cero?
+C 0x5FB6 a codigo
+L 0x5FB9 deshace_al_pasar_2
+C 0x5FB9 mal tambien: el marcador es 0x7A17
+C 0x5FBC su caracter: 1 blanca, 2 negra
+C 0x5FC3 y este 0x7977
+L 0x5FC6 deshace_al_pasar_3
+C 0x5FC6 "A-1"
+C 0x5FC9 3 letras
+C 0x5FCC lo escribe
+C 0x5FCF sin interrupciones
+C 0x5FD3 sin interrupciones
+C 0x5FD4 a deshacer
+L 0x5FD7 pon_recuadro
+C 0x5FD7 sin interrupciones
+C 0x5FDB interrupciones, otra vez
+L 0x5FDD espera_larga  61.440 vueltas, unos 0,45 segundos
+L 0x5FE0 espera_larga_bucle
+L 0x5FE7 apunta_pulsado  Lo que ya esta pulsado al entrar no cuenta
+C 0x5FE7 sin interrupciones
+C 0x5FEB lo pulsado por el jugador 1
+C 0x5FEE botones ya vistos
+C 0x5FF1 interrupciones, otra vez
+L 0x5FF3 espera_menu  Espera una tecla nueva en los menus de nivel y color. A = codigo
+C 0x5FF3 sin interrupciones
+L 0x5FF4 espera_menu_bucle
+C 0x5FF7 lo pulsado por el jugador 1
+C 0x5FFB lo que habia, solo botones
+C 0x6000 lo que ha cambiado y esta pulsado
+C 0x6004 ningun boton nuevo
+L 0x6007 espera_menu_listo
+C 0x600A lo pulsado por el jugador 1
+C 0x600D botones ya vistos
+C 0x6010 el codigo, que esta en la tabla
+C 0x6011 interrupciones, otra vez
+L 0x6013 espera_menu_cruceta
+C 0x6013 lo pulsado por el jugador 1
+C 0x6016 con la cruceta apretada se repite
+C 0x601B lo pulsado por el jugador 1
+C 0x601E es cero?
+C 0x6022 todo suelto
+C 0x6023 botones ya vistos
+L 0x6029 mandos_en_menu
+C 0x6029 cuadros hasta la proxima lectura
+C 0x602C cero
+C 0x602D 0xE1D0 = 0: solo valen los botones
+L 0x6031 mandos_en_partida
+C 0x6031 0xE1D0 = 55: cruceta y botones, por 0xE1FD
+C 0x6033 55 = en la partida; 0 = en un menu
+L 0x6037 reparte_mandos
+C 0x6037 55 = en la partida; 0 = en un menu
+C 0x603A es cero?
+C 0x603B en la partida
+C 0x603E en el titulo y los menus
+C 0x6042 solo tecla F y boton
+C 0x6049 lo pulsado por el jugador 1
+L 0x604D lee_dos_veces
+C 0x6053 la primera lectura
+C 0x6056 una mas
+L 0x6058 lee_dos_veces_bucle
+C 0x605F botones de ahora
+C 0x6062 solo vale lo que sale en las dos
+C 0x6065 el siguiente
+L 0x6068 mando_del_que_mueve
+C 0x6068 lo pulsado por el jugador 1
+C 0x606B estado de la partida
+C 0x606E un jugador: el primero
+C 0x6071 el de arriba?
+C 0x6074 el segundo mando
+B 0x6078 ===== PUERTAS AL MOTOR =====
+L 0x6078 invierte_tablero  El tablero cambia de signo: el +1 pasa a ser -1
+C 0x6078 sin interrupciones
+L 0x607D jugadas_del_menos  Cuantas jugadas tiene el -1
+C 0x607D sin interrupciones
+L 0x6082 pone_menos  Pone una ficha -1 y da la vuelta
+C 0x6082 sin interrupciones
+L 0x6087 jugadas_del_mas  Cuantas jugadas tiene el +1
+C 0x6087 sin interrupciones
+L 0x608C pone_mas  Pone una ficha +1 y da la vuelta
+C 0x608C sin interrupciones
+L 0x6091 vacia_motor  Tablero vacio y libro al principio
+C 0x6091 sin interrupciones
+L 0x6096 motor_piensa  Piensa por el +1
+C 0x6096 sin interrupciones
+D 0x609B 0x7000 relleno_1  Relleno que el juego no usa: 3.941 bytes sin forma, como los de una memoria sin escribir. En la otra version son todos FF. Dentro cae 0x6616, la direccion equivocada de 0x5EB6
+F 0x609B 32
+B 0x7000 ===== GRAFICOS Y MANDOS =====
+L 0x7000 carga_graficos  Guarda todos los registros y monta el titulo
+C 0x7000 A, a salvo
+D 0x700E 0x7010 hueco_700e  Dos ceros hasta la direccion redonda
+L 0x7010 pinta_tablero  Guarda todos los registros y pinta el tablero
+C 0x7010 A, a salvo
+D 0x701E 0x7020 hueco_701e  Lo mismo
+L 0x7020 resto_puerta_3  Sin uso: puerta a la lectura de casillas por letra y numero
+C 0x7020 A, a salvo
+D 0x702E 0x7030 hueco_702e  Lo mismo
+L 0x7030 resto_puerta_4  Sin uso: esperar a que se suelte todo
+C 0x7030 A, a salvo
+D 0x703E 0x7040 hueco_703e  Lo mismo
+L 0x7040 resto_puerta_5  Sin uso: el recuadro
+C 0x7040 A, a salvo
+D 0x704E 0x7100 relleno_2  Relleno, igual en las dos versiones
+F 0x704E 16
+L 0x7100 repone_todo  El final comun de las puertas
+C 0x7107 A, otra vez
+B 0x7109 ===== EL RECUADRO DEL CURSOR =====
+L 0x7109 calcula_recuadro  De columna y fila a nueve sprites. Las columnas van de 18 a 1F y las filas de 0C a 13
+C 0x7109 sin interrupciones
+C 0x710B 0xE1A8 no se borra nunca durante la partida
+C 0x710E la primera vez de la partida
+C 0x7114 recuadro ya colocado?
+C 0x7117 la columna
+C 0x711A nunca es cero al llegar aqui
+C 0x711F fila 1
+C 0x7121 fila del recuadro
+C 0x7124 fila del cursor
+C 0x7127 columna A
+C 0x7129 columna del recuadro
+C 0x712C columna del cursor
+L 0x7132 recuadro_primera_vez
+C 0x7132 fila del recuadro
+C 0x7135 fila del cursor
+C 0x7138 columna del recuadro
+C 0x713B columna del cursor
+L 0x713E recuadro_descuenta
+C 0x713E columna del cursor
+C 0x7141 otra vez de 1 a 8
+C 0x7143 columna del cursor
+C 0x7146 fila del cursor
+C 0x714B fila del cursor
+C 0x714E el estado
+C 0x7152 dos jugadores
+C 0x7157 hay cursor?
+L 0x715F recuadro_dos
+C 0x715F mueve el de arriba?
+C 0x7164 marcador de arriba, la casilla
+L 0x716D recuadro_marcador
+C 0x716D marcador de abajo, la casilla
+C 0x7170 un `ret`
+L 0x7173 recuadro_pinta
+C 0x7173 los dibujos 20 a 28, del 0x5900
+C 0x7175 dibujo del sprite
+C 0x7178 blanco
+C 0x717A color del sprite
+C 0x717D nueve sprites
+C 0x7181 interrupciones, otra vez
+L 0x7183 nada_marcador  Un `ret`: tapa los nueve bytes que siguen
+D 0x7184 0x7186 hueco_7184  Dos ceros
+L 0x7186 resto_7186  Sin uso: escribia la columna y la fila
+C 0x7188 a la pantalla
+C 0x718C dos columnas
+C 0x718D fila del cursor
+C 0x7192 a la pantalla
+L 0x7196 esconde_recuadro
+C 0x7197 el dibujo D0
+C 0x7199 dibujo del sprite
+C 0x719C y el color D0: transparente
+L 0x71A4 recuadro_tres_filas
+C 0x71A7 los tres de arriba, desde el sprite 2
+C 0x71AD la Y
+C 0x71B0 ocho puntos mas abajo
+C 0x71B2 Y del sprite
+C 0x71BB Y del sprite
+C 0x71BE dieciseis
+C 0x71C0 Y del sprite
+L 0x71C7 recuadro_origen  De casilla a puntos
+C 0x71C7 fila del recuadro
+C 0x71CA fila, de 0 a 7
+C 0x71CC Y = 0x27, X = 0x18: ocho puntos antes de la A-1
+C 0x71CF 16 puntos por fila
+L 0x71D2 recuadro_origen_fila
+C 0x71D2 es cero?
+L 0x71DC recuadro_origen_columna
+C 0x71DC columna del recuadro
+C 0x71DF columna, de 0 a 7
+C 0x71E1 16 puntos por columna
+L 0x71E4 recuadro_origen_columna_2
+C 0x71E4 es cero?
+L 0x71EE recuadro_origen_fin
+C 0x71EF la Y
+C 0x71F3 la X
+L 0x71F7 recuadro_primer_sprite
+C 0x71F7 0x1C08: detras de los dos de la ficha que gira
+L 0x71FA recuadro_fila
+C 0x71FA tres sprites
+C 0x71FC Y, X, dibujo y color
+C 0x71FF 4 letras
+L 0x7202 recuadro_sprite
+C 0x7202 sin interrupciones
+C 0x7203 A, a salvo
+C 0x7204 el gancho, fuera
+C 0x7207 a la VRAM; DE queda en el siguiente
+C 0x720A sin interrupciones
+C 0x720B el gancho, como estaba
+C 0x720E dibujo del sprite
+C 0x7211 dibujo 0: no avanza
+C 0x7216 el dibujo siguiente
+C 0x7217 dibujo del sprite
+L 0x721A recuadro_sprite_2
+C 0x721A X del sprite
+C 0x721D ocho puntos a la derecha
+C 0x721F X del sprite
+C 0x7222 A, otra vez
+C 0x7227 sin interrupciones
+L 0x7229 resto_espera_suelto  Sin uso: espera a que no haya nada pulsado
+C 0x7229 otra lectura
+C 0x722C es cero?
+L 0x7232 resto_lee_casilla  Sin uso: fila 1, columna A, y a leer
+C 0x7232 0xE1A3: el paso, solo la usa este resto
+C 0x723A columna del recuadro
+C 0x723D es cero?
+C 0x7244 fila del recuadro
+C 0x7249 columna del recuadro
+B 0x724C ===== ANTIRREBOTE =====
+L 0x724C lee_con_antirrebote  Los mandos solo valen si dan lo mismo ocho veces seguidas
+C 0x724C la primera
+C 0x724F siete mas
+L 0x7252 lee_con_antirrebote_2
+C 0x7252 otra lectura
+C 0x7256 ha cambiado: no vale
+C 0x725D igual que la ultima vez?
+C 0x7261 si
+C 0x7265 lo nuevo
+C 0x7268 ocho `nop`: tapan el principio de la rutina de abajo
+C 0x7270 hay una tecla por atender?
+C 0x7273 FF = ninguna
+D 0x7279 0x727B suelto_7279  A3 C1: el final de un `ld a,(...)` tapado
+B 0x727B ===== SIN USO: ELEGIR CASILLA POR LETRA Y NUMERO =====
+L 0x727B resto_casilla  Sin uso, hasta 0x74C7: un control anterior, por pasos: "SELECT 1-8 ?", "A-H ?", "MODOSHI" y "HINT". 0xE1A3 llevaba el paso
+C 0x728A tecla F?
+L 0x7294 resto_paso_1
+C 0x72A2 0xE1A3: el paso, solo la usa este resto
+L 0x72A7 resto_paso_1b
+L 0x72AB resto_paso_2
+C 0x72BD fila del recuadro
+C 0x72C0 es cero?
+L 0x72C9 resto_paso_2b
+L 0x72CF resto_paso_2c
+L 0x72D2 resto_paso_2d
+L 0x72D8 resto_paso_3
+L 0x72E7 resto_paso_3b
+L 0x72EC resto_paso_4
+L 0x7308 resto_conmuta  Sin uso: "MODOSHI" y "HINT" por turnos
+C 0x7308 0xE1A7: solo la usa este resto
+L 0x7316 resto_conmuta_2
+L 0x7319 resto_conmuta_3
+C 0x7319 0xE1A7: solo la usa este resto
+L 0x7320 resto_mano_izquierda
+L 0x7326 resto_mano_derecha
+L 0x7329 resto_mano_columna
+C 0x7329 columna del recuadro
+L 0x732F resto_mano_arriba
+L 0x7335 resto_mano_abajo
+L 0x7338 resto_mano_fila
+C 0x7338 fila del recuadro
+L 0x733B resto_mano_pinta
+L 0x7342 resto_textos_select
+C 0x7342 "SELECT 1-8 ?  A-H ?"
+C 0x7345 ventana, primera linea
+C 0x7348 7 letras
+C 0x734B lo escribe
+C 0x734E ventana, tercera linea
+C 0x7353 lo escribe
+C 0x7356 ventana, cuarta linea
+C 0x735B lo escribe
+L 0x7361 resto_mano_boton
+C 0x7361 0xE1A7: solo la usa este resto
+C 0x7364 es cero?
+L 0x7374 resto_mano_boton_2
+C 0x7374 fila del recuadro
+C 0x7377 es cero?
+C 0x737C columna del recuadro
+C 0x737F es cero?
+L 0x7386 resto_mano_boton_3
+L 0x738C resto_pinta_modoshi
+C 0x738C "MODOSHI"
+L 0x7392 resto_pinta_hint
+C 0x7392 "HINT"
+L 0x7398 resto_borra_textos
+C 0x739A 0xE1A7: solo la usa este resto
+L 0x73A0 resto_pinta_textos
+C 0x73A0 ventana, segunda linea
+C 0x73A3 7 letras
+C 0x73A6 lo escribe
+C 0x73AC ventana, primera linea
+C 0x73AF 7 letras
+C 0x73B2 lo escribe
+C 0x73BD lo escribe
+C 0x73C3 ventana, cuarta linea
+C 0x73C8 lo escribe
+D 0x73CC 0x73D3 texto_modoshi  Sin uso: "MODOSHI", deshacer
+F 0x73CC 7
+D 0x73D3 0x73E1 texto_hint_2  Sin uso: "HINT" y blancos
+F 0x73D3 7
+D 0x73E1 0x73F6 textos_select_2  Sin uso: "SELECT", "1-8 ?" y "A-H ?"
+F 0x73E1 7
+L 0x73F6 resto_columna_mas
+C 0x73F6 columna del recuadro
+C 0x73F9 es cero?
+L 0x7403 resto_columna_mas_2
+L 0x7405 resto_columna_mas_3
+C 0x7406 columna del recuadro
+L 0x740A resto_columna_menos
+C 0x740A columna del recuadro
+C 0x740D es cero?
+L 0x7417 resto_columna_menos_2
+L 0x7419 resto_columna_menos_3
+C 0x741A columna del recuadro
+L 0x741E resto_letra_columna
+C 0x741E columna del recuadro
+L 0x7428 resto_borra_letra
+L 0x742A resto_pinta_letra
+C 0x742D a la pantalla
+L 0x7434 resto_fila_mas
+C 0x7434 fila del recuadro
+C 0x7437 es cero?
+L 0x7441 resto_fila_mas_2
+L 0x7443 resto_fila_mas_3
+C 0x7444 fila del recuadro
+L 0x7448 resto_nivel_mas
+C 0x7448 fila del recuadro
+C 0x744B es cero?
+L 0x7458 resto_fila_menos
+C 0x7458 fila del recuadro
+C 0x745B es cero?
+L 0x7465 resto_fila_menos_2
+L 0x7467 resto_fila_menos_3
+C 0x7468 fila del recuadro
+L 0x746C resto_nivel_menos
+C 0x746C fila del recuadro
+C 0x746F es cero?
+L 0x7479 resto_nivel_menos_2
+L 0x747E resto_cifra_fila
+C 0x747E fila del recuadro
+L 0x7488 resto_borra_cifra
+L 0x748A resto_pinta_cifra
+C 0x748D a la pantalla
+L 0x7491 resto_columna_mas_4
+C 0x7491 columna del recuadro
+C 0x7494 es cero?
+L 0x749E resto_columna_mas_5
+L 0x74A0 resto_columna_mas_6
+C 0x74A1 columna del recuadro
+L 0x74A5 resto_columna_menos_4
+C 0x74A5 columna del recuadro
+L 0x74AF resto_columna_menos_5
+C 0x74B0 columna del recuadro
+L 0x74B4 resto_letra_columna_2
+C 0x74B4 columna del recuadro
+L 0x74BE resto_borra_letra_2
+L 0x74C0 resto_pinta_letra_2
+C 0x74C3 a la pantalla
+L 0x74C7 sin_novedad
+C 0x74C7 FF: ninguna tecla
+L 0x74CC resto_paso_siguiente
+C 0x74CC 0xE1A3: el paso, solo la usa este resto
+L 0x74D0 resto_paso_siguiente_2
+C 0x74D0 0xE1A3: el paso, solo la usa este resto
+C 0x74D3 tecla F?
+C 0x74DA fila del recuadro
+C 0x74DD columna del recuadro
+C 0x74E0 0xE1A7: solo la usa este resto
+L 0x74E3 apunta_novedad
+C 0x74E4 tecla del jugador 1
+D 0x74E8 0x74ED suelto_74e8  79, tres ceros y C9: sobras
+B 0x74ED ===== GRAFICOS DEL TITULO =====
+L 0x74ED monta_titulo  Sprites del recuadro, los 256 caracteres en los tres tercios, sus colores y los textos del titulo
+C 0x74ED las variables de los mandos
+C 0x74F0 lo pulsado por el jugador 1
+C 0x74F3 17 bytes a cero, menos el ultimo
+C 0x74F8 de golpe
+C 0x74FA cero
+C 0x74FB ninguna tecla F
+C 0x74FE el teclado de funciones, listo
+C 0x7501 valen las teclas 1 y 2
+C 0x7504 sprites del recuadro
+C 0x7507 dibujo 20 en adelante
+C 0x750A 128 bytes: 9 dibujos de verdad y 7 vacios
+C 0x7510 los dibujos de los 256 caracteres
+C 0x7513 tercio de arriba
+C 0x7516 dos kilos
+C 0x751C tercio de en medio
+C 0x751F tercio de abajo
+C 0x7522 los colores, 0x2000
+C 0x7525 caracter 0: transparente
+C 0x7527 8 letras
+C 0x752D caracter 1: blanco sobre verde, la ficha blanca
+C 0x7532 caracter 2: negro sobre verde, la ficha negra
+C 0x7537 caracter 3: verde sobre verde, la casilla vacia
+C 0x753C del 04 al 1F: azul oscuro
+C 0x7544 del 20 al 5F: blanco. Son las letras
+C 0x754C del 60 al 62, en rojo claro
+C 0x754E 24 letras
+C 0x7554 y del 63 al 7F, tambien: el emblema de PONYCA, arriba a la derecha
+C 0x755D del 80 al BF: el marco y el tablero, con un color por linea
+C 0x7567 del C0 al FF: el rotulo del titulo, en azul oscuro
+C 0x756F tercio de en medio
+C 0x7571 8 letras
+C 0x7596 60 a 62, aqui en blanco
+C 0x7598 24 letras
+C 0x759E 63 a 7F, en blanco
+C 0x75B9 tercio de abajo
+C 0x75BB 8 letras
+C 0x75E2 24 letras
+C 0x7603 el rotulo y los textos del titulo
+C 0x7606 y "1983 TSUKUDA ORIGINAL"
+D 0x7609 0x760A suelto_7609  Un `ret` suelto
+L 0x760A tablero_a_pantalla
+C 0x760A 0xED16 = FF: las teclas 1 y 2 dejan de ser botones
+C 0x760C 0 = valen las teclas 1 y 2
+C 0x760F la pantalla de la partida
+D 0x7616 0x7816 colores_tablero  Los ocho colores de cada caracter del 80 al BF: marco, rejilla, marcadores y letras y numeros del borde
+F 0x7616 8
+D 0x7816 0x78E0 lista_titulo  Direccion, longitud y letras: el rotulo OTHELLO en cinco lineas de caracteres C0-F7, "PUSH 1 PLAY START BUTTON", "OR" y "PUSH 2 PLAY START BUTTON"
+F 0x7816 w2,5,w2,22,w2,22,w2,22,w2,22,w2,22,w2,24,w2,2,w2,24,1
+D 0x78E0 0x7BED lista_tablero  La pantalla de la partida, en tres trozos de 256 casillas: tablero, marcadores y ventana
+F 0x78E0 w2,32,32,32,32,32,32,32,32,w2,32,32,32,32,32,32,32,32,w2,32,32,32,32,32,32,32,32,1
+D 0x7BED 0x7BEF suelto_7bed  EB y C9: el final de otra rutina
+B 0x7BEF ===== COPIAS A LA VRAM Y EL GANCHO =====
+L 0x7BEF bloque_a_vram  BC bytes de HL a DE. DE queda detras de lo escrito
+C 0x7BEF A, a salvo
+C 0x7BF3 LDIRVM
+C 0x7BF9 A, otra vez
+C 0x7BFA DE + BC
+L 0x7BFE guarda_gancho  Apaga H.TIMI y recuerda como estaba
+C 0x7BFE `jp` o `ret`
+C 0x7C01 como estaba el gancho
+C 0x7C04 el codigo de `ret`
+C 0x7C06 H.TIMI
+L 0x7C0A repone_gancho
+C 0x7C0A como estaba el gancho
+C 0x7C0D H.TIMI
+L 0x7C11 rellena_vram  BC bytes de A desde HL. HL queda detras
+C 0x7C11 A, a salvo
+L 0x7C15 rellena_vram_bucle
+C 0x7C21 A, otra vez
+L 0x7C23 resto_7c23  Sin uso: rellenaba con un valor cada ocho bytes
+C 0x7C23 A, a salvo
+L 0x7C26 resto_7c23_2
+L 0x7C28 resto_7c23_3
+C 0x7C28 A, a salvo
+C 0x7C33 A, otra vez
+L 0x7C3B resto_7c23_4
+C 0x7C3B A, otra vez
+C 0x7C3E A, otra vez
+B 0x7C40 ===== LEER MANDOS Y TECLADO =====
+L 0x7C40 lee_jugador_1  A = lo pulsado por el jugador 1: bits 0-3 arriba, abajo, izquierda y derecha; 4 tecla F; 5 boton
+C 0x7C43 lo pulsado por el jugador 1
+C 0x7C46 es cero?
+C 0x7C49 seis `nop`
+L 0x7C4F lee_jugador_1_fin
+C 0x7C4F lo pulsado por el jugador 1
+L 0x7C54 lee_todo  Jugador 1: cursores, espacio, RETURN, 1 y el mando 1. Jugador 2: los mismos cursores, HOME, SELECT, 2 y el mando 2
+C 0x7C54 A, a salvo
+C 0x7C5C pausa entre teclas F
+C 0x7C5F es cero?
+C 0x7C64 una lectura menos
+L 0x7C67 lee_todo_2
+C 0x7C67 teclado, para el 1
+C 0x7C6A teclado, para el 2
+C 0x7C6D el mando 1
+C 0x7C70 el mando 2
+C 0x7C73 F1, F2 y F3
+C 0x7C76 las teclas 1 y 2
+C 0x7C79 el teclado y el mando, juntos
+C 0x7C7D lo pulsado por el jugador 1
+C 0x7C81 lo pulsado por el jugador 1
+C 0x7C84 y los del 2
+C 0x7C88 lo pulsado por el jugador 2
+C 0x7C8C lo pulsado por el jugador 2
+C 0x7C96 A, otra vez
+L 0x7C98 teclado_1
+C 0x7C9A GTSTCK 0: los cursores
+C 0x7C9D a bits
+C 0x7CA0 fila 8: espacio y cursores
+C 0x7CA2 SNSMAT
+C 0x7CA5 1 = pulsada
+C 0x7CA6 el espacio, del bit 0 al 5
+C 0x7CB0 bit 5: boton
+C 0x7CB2 lo pulsado por el jugador 1
+C 0x7CB5 fila 7
+C 0x7CBB RETURN, del bit 7 al 5
+C 0x7CC2 lo pulsado por el jugador 1
+C 0x7CC7 la cruceta
+C 0x7CCB lo pulsado por el jugador 1
+L 0x7CCF teclado_2
+C 0x7CCF fila 8
+C 0x7CD6 los cuatro cursores
+C 0x7CD8 izquierda
+C 0x7CDC bit 2
+L 0x7CDE teclado_2_arriba
+C 0x7CDE arriba
+C 0x7CE2 bit 0
+L 0x7CE4 teclado_2_abajo
+C 0x7CE4 abajo
+C 0x7CE8 bit 1
+L 0x7CEA teclado_2_derecha
+C 0x7CEA derecha
+C 0x7CEE bit 3
+L 0x7CF0 teclado_2_boton
+C 0x7CF4 cuatro giros, uno menos que en 0x7CA6: al bit 5 llega la tecla HOME, no el espacio
+C 0x7CFF lo pulsado por el jugador 2
+C 0x7D02 fila 7
+C 0x7D08 SELECT, del bit 6 al 5
+C 0x7D0D lo pulsado por el jugador 2
+C 0x7D11 lo pulsado por el jugador 2
+L 0x7D15 mando_1
+C 0x7D17 GTSTCK 1
+C 0x7D1D boton A
+C 0x7D22 botones del mando 1
+C 0x7D25 boton B
+C 0x7D2C FF = pulsado
+C 0x7D30 bit 5
+L 0x7D32 mando_1_a
+C 0x7D32 botones del mando 1
+L 0x7D3B mando_1_junta
+C 0x7D3B y la cruceta
+C 0x7D3F botones del mando 1
+L 0x7D43 mando_2
+C 0x7D45 GTSTCK 2
+C 0x7D4B boton A
+C 0x7D50 botones del mando 2
+C 0x7D53 boton B
+C 0x7D5E bit 5
+L 0x7D60 mando_2_a
+C 0x7D60 botones del mando 2
+L 0x7D69 mando_2_junta
+C 0x7D69 cruceta, en bits
+C 0x7D6D botones del mando 2
+L 0x7D71 teclas_f  F1, F2 y F3 pasan por boton aparte
+C 0x7D71 pausa entre teclas F
+C 0x7D74 hace poco que se pulso una
+C 0x7D76 fila 6
+C 0x7D7C F1, F2 y F3: bits 5, 6 y 7
+C 0x7D7E cual, para quien la atienda
+C 0x7D81 es cero?
+C 0x7D83 64 lecturas sin mirar otra vez
+C 0x7D85 pausa entre teclas F
+C 0x7D88 bit 4: tecla F
+C 0x7D8A lo pulsado por el jugador 1
+C 0x7D8D y todo lo demas, suelto
+C 0x7D8E lo pulsado por el jugador 2
+C 0x7D91 botones del mando 1
+C 0x7D94 botones del mando 2
+L 0x7D98 teclas_1_2  Solo en el titulo: 1 y 2 hacen de boton de cada jugador
+C 0x7D98 0 = valen las teclas 1 y 2
+C 0x7D9B 0xED16 = FF: ya no valen
+C 0x7D9D fila 0
+C 0x7DA3 jugador 1
+C 0x7DA6 el 1
+C 0x7DAB jugador 2
+C 0x7DAC el 2
+L 0x7DAF teclas_1_2_pon
+C 0x7DAF bit 5: boton
+L 0x7DB3 cruceta_a_bits  De las ocho direcciones de GTSTCK a cuatro bits, en 0xED12
+C 0x7DB5 quieta
+C 0x7DB8 arriba
+C 0x7DBC bit 0
+L 0x7DBE cruceta_2
+C 0x7DBE arriba y derecha
+L 0x7DC6 cruceta_3
+C 0x7DC6 derecha
+C 0x7DCA bit 3
+L 0x7DCC cruceta_4
+C 0x7DCC abajo y derecha
+L 0x7DD4 cruceta_5
+C 0x7DD4 abajo
+C 0x7DD8 bit 1
+L 0x7DDA cruceta_6
+C 0x7DDA abajo e izquierda
+L 0x7DE2 cruceta_7
+C 0x7DE2 izquierda
+C 0x7DE6 bit 2
+L 0x7DE8 cruceta_8
+C 0x7DE8 arriba e izquierda
+L 0x7DF0 cruceta_fin
+C 0x7DF1 cruceta, en bits
+B 0x7DF5 ===== LISTAS DE TEXTOS =====
+L 0x7DF5 texto_en_casilla  BC letras de HL en la casilla DE de la pantalla
+C 0x7DF5 A, a salvo
+C 0x7DFB la tabla de nombres
+C 0x7E07 A, otra vez
+L 0x7E09 pinta_lista  Textos seguidos: direccion, longitud y letras. Un FF al principio de uno, y se acabo
+C 0x7E0D la direccion
+C 0x7E11 la longitud
+C 0x7E18 al siguiente
+D 0x7E1B 0x80AF relleno_3  Relleno, igual en las dos versiones
+F 0x7E1B 32
+L 0x80AF titulo_y_firma
+C 0x80AF el titulo
+C 0x80B2 y la firma
+D 0x80B8 0x80F2 lista_firma  ";1983 TSUKUDA ORIGINAL" y "COPYRIGHT;1985 BY PONY INC."; el punto y coma se pinta como el simbolo de copyright
+F 0x80B8 w2,22,w2,27,1
+L 0x80F2 texto_y_recuadro
+C 0x80F2 lo escribe
+D 0x80F8 0x8D00 relleno_4  Relleno: 3.080 bytes; en la otra version son FF
+F 0x80F8 32
+D 0x8D00 0x9500 dibujos_caracteres  Los 256 caracteres, de 8 x 8: fichas, letras, marco, tablero y el rotulo del titulo
+F 0x8D00 8
+D 0x9500 0x9580 sprites_recuadro  El recuadro del cursor, en nueve dibujos de 8 x 8, y siete vacios
+F 0x9500 8
+D 0x9580 0x9D00 relleno_5  Relleno, igual en las dos versiones
+F 0x9580 32
+B 0x9D00 ===== EL MOTOR: COMO PIENSA =====
+L 0x9D00 m_invierte  Siete puertas de tres bytes: por aqui entra el resto del juego
+L 0x9D03 m_jugadas_menos
+L 0x9D06 m_pone_menos
+L 0x9D09 m_jugadas_mas
+L 0x9D0C m_pone_mas
+L 0x9D0F m_vacia
+L 0x9D12 m_piensa
+L 0x9D15 resto_puerta_salta  Sin uso: tres puertas mas; esta va a un `ret`
+L 0x9D18 resto_puerta_vacia  Sin uso
+L 0x9D1B resto_puerta_invierte  Sin uso
+L 0x9D1E libro_al_principio  0xE0B2 = donde va el libro de aperturas
+C 0x9D21 donde va el libro
+C 0x9D25 0xE0B4 = 0: sin girar
+L 0x9D29 resto_valora  Sin uso: valorar la posicion suelta
+C 0x9D29 los pesos y variables del motor
+C 0x9D2D el centro de la escala
+C 0x9D31 1 = medio juego, 2 = quien gana
+L 0x9D38 elige_jugada  La jugada del +1, en 0xE097. Primero el libro; si no, segun las casillas vacias, busca en el medio juego o calcula el final. B = 0 si sale del libro
+C 0x9D38 IX = 0xE080, los pesos y las variables del motor
+C 0x9D3C seguimos dentro del libro?
+C 0x9D43 la primera jugada de este punto
+C 0x9D44 y a donde sigue
+C 0x9D48 donde va el libro
+C 0x9D4C bit 7: no es una jugada, sino un giro del tablero
+C 0x9D50 como hay que leer el libro desde aqui
+L 0x9D55 jugada_del_libro
+C 0x9D55 la gira si hace falta
+C 0x9D58 la jugada del motor
+C 0x9D5B sale del libro
+L 0x9D5E fuera_del_libro
+C 0x9D5E cuantas puede hacer
+C 0x9D61 ninguna
+C 0x9D63 una sola: no hay nada que pensar
+C 0x9D64 la tabla de clases de casilla y sus saltos, a la RAM
+C 0x9D67 en 0xE200
+C 0x9D6F lo que falta por mirar
+C 0x9D73 cortes rapidos, permitidos
+C 0x9D77 las casillas vacias, en este orden
+C 0x9D7A primero las esquinas; las ultimas, las pegadas en diagonal a una
+C 0x9D7F 60: las cuatro del centro no cuentan
+L 0x9D81 lista_vacias
+C 0x9D86 ocupada: fuera
+C 0x9D8B 0xE093 = cuantas vacias hay
+L 0x9D8E lista_vacias_2
+C 0x9D92 acaba en cero
+C 0x9D94 la diferencia de fichas
+C 0x9D97 0x80 es empate a fichas
+L 0x9D9A suma_fichas
+C 0x9D9B los bordes no son fichas
+C 0x9DA0 lo mejor para el -1
+L 0x9DA1 suma_fichas_2
+C 0x9DA4 0xE095 = 0x80 + las del +1 - las del -1
+C 0x9DA7 el margen, de los pesos
+C 0x9DAA margen de los cortes rapidos, 0F
+C 0x9DAD otro peso
+C 0x9DB0 08; nadie lo lee
+C 0x9DB6 siete: el ancho de la busqueda
+C 0x9DB9 2: valorar sin mirar si hay pocas jugadas
+C 0x9DBD el centro de la escala: 0x80
+C 0x9DC1 todavia no se busca el final
+C 0x9DC5 cuanto vale la posicion de partida
+C 0x9DC8 y se resta de todas: asi el 0x80 es "igual que ahora"
+C 0x9DCA valor de la posicion de partida
+C 0x9DCD cuantas vacias quedan
+C 0x9DD0 ventana de busqueda: de 0x3F a 0xC1, todo
+C 0x9DD4 estado de la partida
+C 0x9DD7 es una pista?
+C 0x9DDA la pista no calcula finales
+C 0x9DDC con 10 vacias o menos, final exacto en todos los niveles
+C 0x9DE0 lo mismo, con el limite del nivel
+C 0x9DE6 y un poco antes, solo ganar, perder o empatar
+L 0x9DEC medio_juego
+C 0x9DEC marca de medio juego
+C 0x9DEE E = profundidad del nivel
+C 0x9DF1 quedan menos de 25?
+C 0x9DF7 estado de la partida
+C 0x9DFA la pista no profundiza mas
+C 0x9DFF una jugada mas
+C 0x9E00 y un poco mas estrecha
+C 0x9E03 y menos de 18?
+C 0x9E08 otra mas
+C 0x9E09 ancho de la busqueda
+L 0x9E0C medio_juego_2
+C 0x9E0F cuantas fichas habra al llegar al fondo
+C 0x9E11 para saber si alguien se ha quedado sin fichas
+C 0x9E14 lo que falta por bajar
+C 0x9E17 y lo que se empezo
+C 0x9E1A 1 = medio juego, 2 = quien gana
+C 0x9E1D aun no ha pasado nadie
+C 0x9E1E 1 = sin cortes rapidos
+C 0x9E21 0 y 2: mirar si hay pocas jugadas
+L 0x9E27 busca_y_amplia
+C 0x9E27 busca con esa ventana
+C 0x9E2A D = la mejor jugada
+C 0x9E2B la jugada del motor
+C 0x9E2F ha salido alguna
+C 0x9E30 si no, la ventana se baja
+C 0x9E32 10 por debajo, dos veces
+C 0x9E35 peso 10: cuanto se baja la ventana
+C 0x9E3A y se repite
+L 0x9E3C final_exacto
+C 0x9E3F la jugada elegida
+L 0x9E43 final_quien_gana
+C 0x9E43 ventana de 0x7F a 0x81: ganar, empatar o perder
+C 0x9E46 1 = medio juego, 2 = quien gana
+L 0x9E4A final_ordenado
+C 0x9E4D la jugada elegida
+B 0x9E51 ===== LA BUSQUEDA: ALFA-BETA =====
+L 0x9E51 nivel_mas  Mueve el +1. B = lo mejor que ya tiene, C = lo que el otro no va a consentir. Vuelve A = valor, D = jugada
+C 0x9E51 lo que falta por mirar
+C 0x9E54 quedan menos de tres jugadas?
+C 0x9E56 si: sin ordenar
+C 0x9E59 IY = la pila, para tirar la lista de golpe
+C 0x9E5F las jugadas, con una nota de una busqueda corta, de mejor a peor
+C 0x9E63 no puede mover
+C 0x9E69 7
+C 0x9E6C la profundidad del principio
+C 0x9E6F y lo que falta: cuanto mas abajo, menos jugadas se miran
+C 0x9E75 al menos una
+L 0x9E76 nivel_mas_ancho
+C 0x9E76 D = cuantas se miran
+L 0x9E78 nivel_mas_recorta
+C 0x9E79 la lista era mas corta
+C 0x9E7F la primera que sobra, borrada: ahi acaba
+C 0x9E81 la jugada, a salvo
+L 0x9E82 nivel_mas_empieza
+C 0x9E82 la pila, al principio de la lista
+C 0x9E83 todavia sin jugada
+L 0x9E85 nivel_mas_prueba
+C 0x9E85 L = casilla, H = su nota
+C 0x9E87 la nota mas el margen no llega a lo que ya se tiene?
+C 0x9E8A lo que falta por mirar
+C 0x9E8E no: ni esta ni las que siguen
+C 0x9E91 la pone, y deja en la pila lo necesario para quitarla
+C 0x9E94 la ventana, a salvo
+C 0x9E95 la jugada, a salvo
+C 0x9E96 por donde iba
+C 0x9E98 el +1 ha movido
+C 0x9E9C le toca al -1
+C 0x9E9F por donde iba
+C 0x9EA1 la jugada
+C 0x9EA2 la ventana
+C 0x9EA3 deshace la jugada
+C 0x9EA6 es mejor?
+C 0x9EAB lo mejor hasta ahora
+C 0x9EAD el otro no lo consentira?
+L 0x9EB0 nivel_mas_fin
+L 0x9EB4 nivel_mas_pasa
+C 0x9EB6 el +1 ha podido mover
+C 0x9EBA el otro tambien ha pasado?
+C 0x9EBE no: mueve el otro
+C 0x9EC1 si: fin de la partida, cuentan las fichas
+C 0x9EC6 0x40 es que pierde el +1
+C 0x9EC8 FALLO: devuelve "pierde" cuando va ganando. En 0x9F87, 0x9FFF y 0xA0B6 es `ret c`
+C 0x9EC9 y 0xC0, "gana", cuando va perdiendo
+L 0x9ECC nivel_mas_corto  Lo mismo cerca del fondo: por el orden de las casillas, sin notas
+C 0x9ECC lo que falta por mirar
+C 0x9ED0 queda por mirar
+C 0x9ED2 la ventana, a salvo
+C 0x9ED3 el fondo: valora la posicion
+C 0x9ED6 la ventana
+C 0x9ED7 se ha podido valorar?
+C 0x9EDB si
+C 0x9EDD el que mueve tiene una jugada o ninguna: se baja una mas
+C 0x9EE1 con una ficha mas en la cuenta
+C 0x9EE7 fichas al llegar al fondo
+C 0x9EEA lo que falta por mirar
+L 0x9EEF nivel_mas_corto_2
+C 0x9EF1 tiene dos: tambien, pero solo una vez
+C 0x9EF5 lo que falta por mirar
+C 0x9EF9 fichas al llegar al fondo
+C 0x9EFF fichas al llegar al fondo
+C 0x9F02 lo que falta por mirar
+C 0x9F06 bajar mas con dos jugadas?
+L 0x9F0B nivel_mas_corto_bucle
+C 0x9F0D el +1 ha podido mover
+C 0x9F10 la lista de vacias
+L 0x9F14 nivel_mas_corto_casilla
+C 0x9F19 se acabo la lista?
+C 0x9F1A se acabo la lista
+C 0x9F1D la casilla
+C 0x9F20 ocupada
+C 0x9F25 la pone, si da la vuelta a alguna
+C 0x9F2A cortes rapidos?
+C 0x9F30 si es la ultima jugada, no hacen falta
+C 0x9F36 la ventana, a salvo
+C 0x9F37 la jugada, a salvo
+C 0x9F38 por donde iba
+C 0x9F3A valora ya, sin bajar
+C 0x9F41 bajar mas con dos jugadas?
+C 0x9F45 por donde iba
+C 0x9F47 la jugada
+C 0x9F48 la ventana
+C 0x9F49 valor mas margen
+C 0x9F4E ni con el margen: descartada
+L 0x9F51 nivel_mas_corto_baja
+C 0x9F51 la ventana, a salvo
+C 0x9F52 la jugada, a salvo
+C 0x9F53 por donde iba
+C 0x9F55 el +1 ha podido mover
+C 0x9F59 le toca al -1
+C 0x9F5C por donde iba
+C 0x9F5E la jugada
+C 0x9F5F la ventana
+L 0x9F60 nivel_mas_corto_mira
+C 0x9F60 el +1 ha podido mover
+C 0x9F64 deshace la jugada
+C 0x9F67 contra lo mejor que ya hay
+C 0x9F68 descuenta una posicion del presupuesto; si se acaba, sale con lo que tenga
+D 0x9F6B 0x9F6C hueco_9f6b  El hueco que dejo ese parche: antes habia aqui dos saltos
+L 0x9F6C nivel_mas_corto_mejor
+C 0x9F6E el otro no lo consentira?
+L 0x9F73 nivel_mas_corto_pasa
+C 0x9F74 ha movido alguna
+C 0x9F79 el otro tampoco pudo?
+C 0x9F80 fin de la partida: cuentan las fichas
+C 0x9F85 0x40: pierde
+C 0x9F88 0xC0: gana
+L 0x9F8B nivel_menos  Mueve el -1: lo mismo, al reves
+C 0x9F8B lo que falta por mirar
+C 0x9F90 sin ordenar
+C 0x9F99 sus jugadas, de mejor a peor para el
+C 0x9F9D no puede mover
+C 0x9FA3 lo que falta por mirar
+C 0x9FA6 la profundidad del principio
+C 0x9FA9 el mismo ancho
+L 0x9FB0 nivel_menos_ancho
+L 0x9FB2 nivel_menos_recorta
+C 0x9FBB la jugada, a salvo
+L 0x9FBC nivel_menos_empieza
+C 0x9FBC la pila, al principio de la lista
+L 0x9FBD nivel_menos_prueba
+C 0x9FBF con el margen
+C 0x9FC2 lo que falta por mirar
+C 0x9FC9 ni esta ni las que siguen
+C 0x9FCB la pone
+C 0x9FCE la ventana, a salvo
+C 0x9FCF por donde iba
+C 0x9FD1 el -1 ha podido mover
+C 0x9FD5 le toca al +1
+C 0x9FD8 por donde iba
+C 0x9FDA la ventana
+C 0x9FDB deshace la jugada
+C 0x9FDE contra el limite del otro
+C 0x9FE1 la mejor para el -1
+C 0x9FE2 contra lo mejor que ya hay
+L 0x9FE7 nivel_menos_fin
+L 0x9FEB nivel_menos_pasa
+C 0x9FED el -1 ha podido mover
+C 0x9FF1 el otro tambien ha pasado?
+C 0x9FF8 fin: cuentan las fichas
+L 0xA003 nivel_menos_corto_2
+C 0xA003 bajar mas con dos jugadas?
+L 0xA007 nivel_menos_corto  Cerca del fondo, sin notas
+C 0xA007 lo que falta por mirar
+C 0xA00D la ventana, a salvo
+C 0xA00E valora la posicion
+C 0xA011 la ventana
+C 0xA012 1 o 2 = hay que bajar mas
+C 0xA018 una jugada o ninguna: se baja una mas
+C 0xA01C fichas al llegar al fondo
+C 0xA022 fichas al llegar al fondo
+C 0xA025 lo que falta por mirar
+L 0xA02A nivel_menos_corto_3
+C 0xA02C lo que falta por mirar
+C 0xA030 fichas al llegar al fondo
+C 0xA036 fichas al llegar al fondo
+C 0xA039 lo que falta por mirar
+C 0xA03D bajar mas con dos jugadas?
+L 0xA042 nivel_menos_corto_bucle
+C 0xA042 el -1 ha podido mover
+C 0xA046 la lista de vacias
+L 0xA04A nivel_menos_corto_casilla
+C 0xA04F se acabo la lista?
+C 0xA053 la casilla
+C 0xA05A la pone
+C 0xA05F cortes rapidos?
+C 0xA065 lo que falta por mirar
+C 0xA06B la ventana, a salvo
+C 0xA06C por donde iba
+C 0xA06E valora ya, sin bajar
+C 0xA075 bajar mas con dos jugadas?
+C 0xA079 por donde iba
+C 0xA07B la ventana
+C 0xA07C valor menos margen
+C 0xA081 contra el limite del otro
+C 0xA082 descartada
+L 0xA084 nivel_menos_corto_baja
+C 0xA084 la ventana, a salvo
+C 0xA085 por donde iba
+C 0xA087 el -1 ha podido mover
+C 0xA08B le toca al +1
+C 0xA08E por donde iba
+C 0xA090 la ventana
+L 0xA091 nivel_menos_corto_mira
+C 0xA091 el -1 ha podido mover
+C 0xA095 deshace la jugada
+C 0xA098 contra el limite del otro
+C 0xA09B lo mejor para el -1
+C 0xA09C contra lo mejor que ya hay
+L 0xA0A2 nivel_menos_corto_pasa
+C 0xA0A3 el -1 ha podido mover
+C 0xA0A8 el +1 ha podido mover
+C 0xA0AF fin: cuentan las fichas
+B 0xA0BA ===== PONER FICHAS, DESENROLLADO =====
+L 0xA0BA pon_mas_8  Pone una ficha +1. columnas G y H
+C 0xA0BA arriba a la izquierda
+C 0xA0BE la de al lado, en esa direccion
+C 0xA0C0 es del -1?
+C 0xA0C1 hay una del otro: sigue la linea
+C 0xA0C4 arriba
+C 0xA0C7 la de al lado, en esa direccion
+C 0xA0C9 es del -1?
+C 0xA0CA hay una del otro: sigue la linea
+L 0xA0CD pon_mas_3  Pone una ficha +1. esquina de arriba a la derecha y sus vecinas
+C 0xA0CD abajo a la izquierda
+L 0xA0D2 pon_mas_6  Pone una ficha +1. esquina de abajo a la derecha y sus vecinas
+C 0xA0D2 arriba a la izquierda
+C 0xA0D4 desde la casilla jugada
+C 0xA0D5 izquierda
+C 0xA0D7 es del -1?
+C 0xA0DF otra mas del contrario
+C 0xA0E2 acaba en una propia?
+C 0xA0E6 las de esta linea, a la cuenta
+C 0xA0E9 su direccion, a la pila: para deshacer
+C 0xA0EA pasa a ser +1
+C 0xA0EC todas las de la linea
+C 0xA0F0 la de al lado, en esa direccion
+C 0xA0F2 es del -1?
+C 0xA0F3 hay una del otro: sigue la linea
+C 0xA0F6 la direccion siguiente: se llega con dos valores de D
+C 0xA0F9 la de al lado, en esa direccion
+C 0xA0FB es del -1?
+C 0xA0FC hay una del otro: sigue la linea
+L 0xA102 pon_mas_7  Pone una ficha +1. columnas A y B
+C 0xA102 arriba
+C 0xA106 la de al lado, en esa direccion
+C 0xA108 es del -1?
+C 0xA109 hay una del otro: sigue la linea
+C 0xA10C arriba a la derecha
+C 0xA10F la de al lado, en esa direccion
+C 0xA111 es del -1?
+C 0xA112 hay una del otro: sigue la linea
+L 0xA118 come_mas  Pone una ficha +1 en la casilla L y da la vuelta a las que toque. Deja en la pila lo necesario para deshacerlo. Z si no come ninguna
+C 0xA119 la vuelta, a HL prima: la pila es para las fichas
+C 0xA11A el otro juego de registros
+C 0xA11B E = la casilla
+C 0xA11D C = cuantas da la vuelta
+C 0xA11F la tabla de 0xE200, con la clase de cada casilla
+C 0xA122 0xE256: los nueve saltos de poner +1
+C 0xA125 solo mira las direcciones en las que cabe una linea
+L 0xA126 pon_mas_0  Pone una ficha +1. interior: las ocho direcciones
+C 0xA126 arriba a la izquierda
+C 0xA12A la de al lado, en esa direccion
+C 0xA12C es del -1?
+C 0xA12D hay una del otro: sigue la linea
+C 0xA130 arriba
+C 0xA133 la de al lado, en esa direccion
+C 0xA135 es del -1?
+C 0xA136 hay una del otro: sigue la linea
+C 0xA139 arriba a la derecha
+C 0xA13C la de al lado, en esa direccion
+C 0xA13E es del -1?
+C 0xA13F hay una del otro: sigue la linea
+L 0xA142 pon_mas_1  Pone una ficha +1. filas 1 y 2: hacia los lados y abajo
+C 0xA142 desde la casilla jugada
+C 0xA143 izquierda
+C 0xA145 es del -1?
+C 0xA14C otra mas del contrario
+C 0xA14F acaba en una propia?
+C 0xA153 las de esta linea, a la cuenta
+C 0xA156 su direccion, a la pila: para deshacer
+C 0xA157 pasa a ser +1
+C 0xA159 todas las de la linea
+C 0xA15B abajo a la izquierda
+C 0xA15F la de al lado, en esa direccion
+C 0xA161 es del -1?
+C 0xA162 hay una del otro: sigue la linea
+L 0xA165 pon_mas_2  Pone una ficha +1. esquina de arriba a la izquierda y sus vecinas
+C 0xA165 abajo
+L 0xA16A pon_mas_4  Pone una ficha +1. filas 7 y 8: hacia los lados y arriba
+C 0xA16A desde la casilla jugada
+C 0xA16B izquierda
+C 0xA16D es del -1?
+C 0xA175 otra mas del contrario
+C 0xA178 acaba en una propia?
+C 0xA17C las de esta linea, a la cuenta
+C 0xA17F su direccion, a la pila: para deshacer
+C 0xA180 pasa a ser +1
+C 0xA182 todas las de la linea
+C 0xA184 arriba a la izquierda
+C 0xA188 la de al lado, en esa direccion
+C 0xA18A es del -1?
+C 0xA18B hay una del otro: sigue la linea
+L 0xA18E pon_mas_5  Pone una ficha +1. esquina de abajo a la izquierda y sus vecinas
+C 0xA18E arriba
+C 0xA190 desde la casilla jugada
+C 0xA191 derecha
+C 0xA193 es del -1?
+C 0xA19A otra mas del contrario
+C 0xA19D acaba en una propia?
+C 0xA1A1 las de esta linea, a la cuenta
+C 0xA1A4 su direccion, a la pila: para deshacer
+C 0xA1A5 pasa a ser +1
+C 0xA1A7 todas las de la linea
+C 0xA1AB la de al lado, en esa direccion
+C 0xA1AD es del -1?
+C 0xA1AE hay una del otro: sigue la linea
+C 0xA1B1 la direccion siguiente: se llega con dos valores de D
+C 0xA1B4 la de al lado, en esa direccion
+C 0xA1B6 es del -1?
+C 0xA1B7 hay una del otro: sigue la linea
+L 0xA1BA come_mas_fin
+C 0xA1BA IX se habia usado de vuelta
+C 0xA1BF no ha comido ninguna
+C 0xA1C2 una vacia menos
+C 0xA1C5 desde la casilla jugada
+C 0xA1C6 la ficha nueva
+C 0xA1C8 su direccion
+C 0xA1CA la diferencia de fichas de antes
+C 0xA1CE B = cuantas y C = la diferencia, para deshacer
+C 0xA1D0 cada una que cambia cuenta doble
+C 0xA1D1 y la nueva
+C 0xA1D2 diferencia de fichas; 0x80, empate
+C 0xA1D5 el otro juego de registros
+C 0xA1D6 vuelve
+L 0xA1D7 cuenta_mas_8  Ultima casilla, juega el +1: no pone nada, solo cuenta cuantas daria la vuelta. columnas G y H
+C 0xA1D7 arriba a la izquierda
+C 0xA1DB la de al lado, en esa direccion
+C 0xA1DD es del -1?
+C 0xA1DE hay una del otro: sigue la linea
+C 0xA1E1 arriba
+C 0xA1E4 la de al lado, en esa direccion
+C 0xA1E6 es del -1?
+C 0xA1E7 hay una del otro: sigue la linea
+L 0xA1EA cuenta_mas_3  Ultima casilla, juega el +1: no pone nada, solo cuenta cuantas daria la vuelta. esquina de arriba a la derecha y sus vecinas
+C 0xA1EA abajo a la izquierda
+L 0xA1EF cuenta_mas_6  Ultima casilla, juega el +1: no pone nada, solo cuenta cuantas daria la vuelta. esquina de abajo a la derecha y sus vecinas
+C 0xA1EF arriba a la izquierda
+C 0xA1F3 la de al lado, en esa direccion
+C 0xA1F5 es del -1?
+C 0xA1F6 hay una del otro: sigue la linea
+C 0xA1F9 la direccion siguiente: se llega con dos valores de D
+C 0xA1FC la de al lado, en esa direccion
+C 0xA1FE es del -1?
+C 0xA1FF hay una del otro: sigue la linea
+C 0xA202 desde la casilla jugada
+C 0xA203 izquierda
+C 0xA205 es del -1?
+C 0xA206 hay una del otro: sigue la linea
+L 0xA20C cuenta_mas_7  Ultima casilla, juega el +1: no pone nada, solo cuenta cuantas daria la vuelta. columnas A y B
+C 0xA20C arriba
+C 0xA210 la de al lado, en esa direccion
+C 0xA212 es del -1?
+C 0xA213 hay una del otro: sigue la linea
+C 0xA216 arriba a la derecha
+C 0xA219 la de al lado, en esa direccion
+C 0xA21B es del -1?
+C 0xA21C hay una del otro: sigue la linea
+L 0xA222 ultima_mas  Queda una casilla: la diferencia de fichas si juega el +1
+C 0xA228 0xE283: los nueve saltos de contar
+L 0xA22C cuenta_mas_0  Ultima casilla, juega el +1: no pone nada, solo cuenta cuantas daria la vuelta. interior: las ocho direcciones
+C 0xA22C arriba a la izquierda
+C 0xA230 la de al lado, en esa direccion
+C 0xA232 es del -1?
+C 0xA233 hay una del otro: sigue la linea
+C 0xA236 arriba
+C 0xA239 la de al lado, en esa direccion
+C 0xA23B es del -1?
+C 0xA23C hay una del otro: sigue la linea
+C 0xA23F arriba a la derecha
+C 0xA242 la de al lado, en esa direccion
+C 0xA244 es del -1?
+C 0xA245 hay una del otro: sigue la linea
+L 0xA248 cuenta_mas_1  Ultima casilla, juega el +1: no pone nada, solo cuenta cuantas daria la vuelta. filas 1 y 2: hacia los lados y abajo
+C 0xA248 desde la casilla jugada
+C 0xA249 izquierda
+C 0xA24B es del -1?
+C 0xA24C hay una del otro: sigue la linea
+C 0xA24F abajo a la izquierda
+C 0xA253 la de al lado, en esa direccion
+C 0xA255 es del -1?
+C 0xA256 hay una del otro: sigue la linea
+L 0xA259 cuenta_mas_2  Ultima casilla, juega el +1: no pone nada, solo cuenta cuantas daria la vuelta. esquina de arriba a la izquierda y sus vecinas
+C 0xA259 abajo
+L 0xA25E cuenta_mas_4  Ultima casilla, juega el +1: no pone nada, solo cuenta cuantas daria la vuelta. filas 7 y 8: hacia los lados y arriba
+C 0xA25E desde la casilla jugada
+C 0xA25F izquierda
+C 0xA261 es del -1?
+C 0xA262 hay una del otro: sigue la linea
+C 0xA265 arriba a la izquierda
+C 0xA269 la de al lado, en esa direccion
+C 0xA26B es del -1?
+C 0xA26C hay una del otro: sigue la linea
+L 0xA26F cuenta_mas_5  Ultima casilla, juega el +1: no pone nada, solo cuenta cuantas daria la vuelta. esquina de abajo a la izquierda y sus vecinas
+C 0xA26F arriba
+C 0xA273 la de al lado, en esa direccion
+C 0xA275 es del -1?
+C 0xA276 hay una del otro: sigue la linea
+C 0xA279 la direccion siguiente: se llega con dos valores de D
+C 0xA27C la de al lado, en esa direccion
+C 0xA27E es del -1?
+C 0xA27F hay una del otro: sigue la linea
+C 0xA282 desde la casilla jugada
+C 0xA283 derecha
+C 0xA285 es del -1?
+C 0xA286 hay una del otro: sigue la linea
+C 0xA28D come: la diferencia de fichas al final
+C 0xA294 desde la casilla jugada
+C 0xA295 no come ninguna
+C 0xA298 el otro ya habia pasado?
+C 0xA29B no: que pruebe el otro
+C 0xA29E fin: la diferencia, como esta
+L 0xA2A2 pon_menos_8  Pone una ficha -1. columnas G y H
+C 0xA2A2 arriba a la izquierda
+C 0xA2A6 la de al lado, en esa direccion
+C 0xA2A8 es del +1?
+C 0xA2A9 hay una del otro: sigue la linea
+C 0xA2AC arriba
+C 0xA2AF la de al lado, en esa direccion
+C 0xA2B1 es del +1?
+C 0xA2B2 hay una del otro: sigue la linea
+L 0xA2B5 pon_menos_3  Pone una ficha -1. esquina de arriba a la derecha y sus vecinas
+C 0xA2B5 abajo a la izquierda
+L 0xA2BA pon_menos_6  Pone una ficha -1. esquina de abajo a la derecha y sus vecinas
+C 0xA2BA arriba a la izquierda
+C 0xA2BC desde la casilla jugada
+C 0xA2BD izquierda
+C 0xA2BF es del +1?
+C 0xA2C7 otra mas del contrario
+C 0xA2CA acaba en una propia?
+C 0xA2CE las de esta linea, a la cuenta
+C 0xA2D1 su direccion, a la pila: para deshacer
+C 0xA2D2 pasa a ser -1
+C 0xA2D4 todas las de la linea
+C 0xA2D8 la de al lado, en esa direccion
+C 0xA2DA es del +1?
+C 0xA2DB hay una del otro: sigue la linea
+C 0xA2DE la direccion siguiente: se llega con dos valores de D
+C 0xA2E1 la de al lado, en esa direccion
+C 0xA2E3 es del +1?
+C 0xA2E4 hay una del otro: sigue la linea
+L 0xA2EA pon_menos_7  Pone una ficha -1. columnas A y B
+C 0xA2EA arriba
+C 0xA2EE la de al lado, en esa direccion
+C 0xA2F0 es del +1?
+C 0xA2F1 hay una del otro: sigue la linea
+C 0xA2F4 arriba a la derecha
+C 0xA2F7 la de al lado, en esa direccion
+C 0xA2F9 es del +1?
+C 0xA2FA hay una del otro: sigue la linea
+L 0xA300 come_menos  Pone una ficha -1 en la casilla L. Como 0xA118
+C 0xA301 la vuelta, a HL prima
+C 0xA302 el otro juego de registros
+C 0xA30A 0xE2B0: los nueve saltos de poner -1
+L 0xA30E pon_menos_0  Pone una ficha -1. interior: las ocho direcciones
+C 0xA30E arriba a la izquierda
+C 0xA312 la de al lado, en esa direccion
+C 0xA314 es del +1?
+C 0xA315 hay una del otro: sigue la linea
+C 0xA318 arriba
+C 0xA31B la de al lado, en esa direccion
+C 0xA31D es del +1?
+C 0xA31E hay una del otro: sigue la linea
+C 0xA321 arriba a la derecha
+C 0xA324 la de al lado, en esa direccion
+C 0xA326 es del +1?
+C 0xA327 hay una del otro: sigue la linea
+L 0xA32A pon_menos_1  Pone una ficha -1. filas 1 y 2: hacia los lados y abajo
+C 0xA32A desde la casilla jugada
+C 0xA32B izquierda
+C 0xA32D es del +1?
+C 0xA334 otra mas del contrario
+C 0xA337 acaba en una propia?
+C 0xA33B las de esta linea, a la cuenta
+C 0xA33E su direccion, a la pila: para deshacer
+C 0xA33F pasa a ser -1
+C 0xA341 todas las de la linea
+C 0xA343 abajo a la izquierda
+C 0xA347 la de al lado, en esa direccion
+C 0xA349 es del +1?
+C 0xA34A hay una del otro: sigue la linea
+L 0xA34D pon_menos_2  Pone una ficha -1. esquina de arriba a la izquierda y sus vecinas
+C 0xA34D abajo
+L 0xA352 pon_menos_4  Pone una ficha -1. filas 7 y 8: hacia los lados y arriba
+C 0xA352 desde la casilla jugada
+C 0xA353 izquierda
+C 0xA355 es del +1?
+C 0xA35D otra mas del contrario
+C 0xA360 acaba en una propia?
+C 0xA364 las de esta linea, a la cuenta
+C 0xA367 su direccion, a la pila: para deshacer
+C 0xA368 pasa a ser -1
+C 0xA36A todas las de la linea
+C 0xA36C arriba a la izquierda
+C 0xA370 la de al lado, en esa direccion
+C 0xA372 es del +1?
+C 0xA373 hay una del otro: sigue la linea
+L 0xA376 pon_menos_5  Pone una ficha -1. esquina de abajo a la izquierda y sus vecinas
+C 0xA376 arriba
+C 0xA378 desde la casilla jugada
+C 0xA379 derecha
+C 0xA37B es del +1?
+C 0xA383 otra mas del contrario
+C 0xA386 acaba en una propia?
+C 0xA38A las de esta linea, a la cuenta
+C 0xA38D su direccion, a la pila: para deshacer
+C 0xA38E pasa a ser -1
+C 0xA390 todas las de la linea
+C 0xA394 la de al lado, en esa direccion
+C 0xA396 es del +1?
+C 0xA397 hay una del otro: sigue la linea
+C 0xA39A la direccion siguiente: se llega con dos valores de D
+C 0xA39D la de al lado, en esa direccion
+C 0xA39F es del +1?
+C 0xA3A0 hay una del otro: sigue la linea
+L 0xA3A3 come_menos_fin
+C 0xA3A3 los pesos y variables del motor
+C 0xA3A8 no ha comido ninguna
+C 0xA3AB una vacia menos
+C 0xA3AE desde la casilla jugada
+C 0xA3AF la ficha nueva
+C 0xA3B1 la casilla, a salvo
+C 0xA3B3 diferencia de fichas; 0x80, empate
+C 0xA3B8 cada una que cambia resta dos
+C 0xA3BA y la nueva, una
+C 0xA3BB diferencia de fichas; 0x80, empate
+C 0xA3BE el otro juego de registros
+L 0xA3C0 cuenta_menos_8  Ultima casilla, juega el -1: solo cuenta. columnas G y H
+C 0xA3C0 arriba a la izquierda
+C 0xA3C4 la de al lado, en esa direccion
+C 0xA3C6 es del +1?
+C 0xA3C7 hay una del otro: sigue la linea
+C 0xA3CA arriba
+C 0xA3CD la de al lado, en esa direccion
+C 0xA3CF es del +1?
+C 0xA3D0 hay una del otro: sigue la linea
+L 0xA3D3 cuenta_menos_3  Ultima casilla, juega el -1: solo cuenta. esquina de arriba a la derecha y sus vecinas
+C 0xA3D3 abajo a la izquierda
+L 0xA3D8 cuenta_menos_6  Ultima casilla, juega el -1: solo cuenta. esquina de abajo a la derecha y sus vecinas
+C 0xA3D8 arriba a la izquierda
+C 0xA3DC la de al lado, en esa direccion
+C 0xA3DE es del +1?
+C 0xA3DF hay una del otro: sigue la linea
+C 0xA3E2 la direccion siguiente: se llega con dos valores de D
+C 0xA3E5 la de al lado, en esa direccion
+C 0xA3E7 es del +1?
+C 0xA3E8 hay una del otro: sigue la linea
+C 0xA3EB desde la casilla jugada
+C 0xA3EC izquierda
+C 0xA3EE es del +1?
+C 0xA3EF hay una del otro: sigue la linea
+L 0xA3F5 ultima_menos  Queda una casilla: la diferencia si juega el -1
+C 0xA3FB 0xE2DD: los nueve saltos de contar
+L 0xA3FF cuenta_menos_0  Ultima casilla, juega el -1: solo cuenta. interior: las ocho direcciones
+C 0xA3FF arriba a la izquierda
+C 0xA403 la de al lado, en esa direccion
+C 0xA405 es del +1?
+C 0xA406 hay una del otro: sigue la linea
+C 0xA409 arriba
+C 0xA40C la de al lado, en esa direccion
+C 0xA40E es del +1?
+C 0xA40F hay una del otro: sigue la linea
+C 0xA412 arriba a la derecha
+C 0xA415 la de al lado, en esa direccion
+C 0xA417 es del +1?
+C 0xA418 hay una del otro: sigue la linea
+L 0xA41B cuenta_menos_1  Ultima casilla, juega el -1: solo cuenta. filas 1 y 2: hacia los lados y abajo
+C 0xA41B desde la casilla jugada
+C 0xA41C izquierda
+C 0xA41E es del +1?
+C 0xA41F hay una del otro: sigue la linea
+C 0xA422 abajo a la izquierda
+C 0xA426 la de al lado, en esa direccion
+C 0xA428 es del +1?
+C 0xA429 hay una del otro: sigue la linea
+L 0xA42C cuenta_menos_2  Ultima casilla, juega el -1: solo cuenta. esquina de arriba a la izquierda y sus vecinas
+C 0xA42C abajo
+L 0xA431 cuenta_menos_4  Ultima casilla, juega el -1: solo cuenta. filas 7 y 8: hacia los lados y arriba
+C 0xA431 desde la casilla jugada
+C 0xA432 izquierda
+C 0xA434 es del +1?
+C 0xA435 hay una del otro: sigue la linea
+C 0xA438 arriba a la izquierda
+C 0xA43C la de al lado, en esa direccion
+C 0xA43E es del +1?
+C 0xA43F hay una del otro: sigue la linea
+L 0xA442 cuenta_menos_5  Ultima casilla, juega el -1: solo cuenta. esquina de abajo a la izquierda y sus vecinas
+C 0xA442 arriba
+C 0xA446 la de al lado, en esa direccion
+C 0xA448 es del +1?
+C 0xA449 hay una del otro: sigue la linea
+C 0xA44C la direccion siguiente: se llega con dos valores de D
+C 0xA44F la de al lado, en esa direccion
+C 0xA451 es del +1?
+C 0xA452 hay una del otro: sigue la linea
+C 0xA455 desde la casilla jugada
+C 0xA456 derecha
+C 0xA458 es del +1?
+C 0xA459 hay una del otro: sigue la linea
+C 0xA460 come: la diferencia al final
+C 0xA467 desde la casilla jugada
+C 0xA468 no come
+C 0xA46B el otro ya habia pasado?
+C 0xA471 fin: la diferencia, como esta
+L 0xA475 cuenta_menos_7  Ultima casilla, juega el -1: solo cuenta. columnas A y B
+C 0xA475 arriba
+C 0xA479 la de al lado, en esa direccion
+C 0xA47B es del +1?
+C 0xA47C hay una del otro: sigue la linea
+C 0xA47F arriba a la derecha
+C 0xA482 la de al lado, en esa direccion
+C 0xA484 es del +1?
+C 0xA485 hay una del otro: sigue la linea
+L 0xA48B linea_mas  Sigue una linea de fichas -1 en la direccion D; si acaba en una +1 les da la vuelta y las deja apuntadas en la pila
+C 0xA48D un paso mas en esa direccion
+C 0xA48F sigue siendo del otro?
+C 0xA494 un paso mas en esa direccion
+C 0xA496 sigue siendo del otro?
+C 0xA49B un paso mas en esa direccion
+C 0xA49D sigue siendo del otro?
+C 0xA4A2 un paso mas en esa direccion
+C 0xA4A4 sigue siendo del otro?
+C 0xA4A9 un paso mas en esa direccion
+C 0xA4AB sigue siendo del otro?
+C 0xA4B0 un paso mas en esa direccion
+C 0xA4B2 sigue siendo del otro?
+C 0xA4B3 no cierra: nada
+C 0xA4B4 a darles la vuelta
+C 0xA4B6 acaba en una +1?
+C 0xA4B8 no cierra: nada
+C 0xA4B9 una mas
+C 0xA4BA la vuelta, a IX: la pila se va a llenar de fichas
+C 0xA4BC a darles la vuelta
+C 0xA4BE acaba en una +1?
+C 0xA4C0 no cierra: nada
+C 0xA4C1 una mas
+C 0xA4C2 una mas
+C 0xA4C3 la vuelta, a IX: la pila se va a llenar de fichas
+C 0xA4C5 a darles la vuelta
+C 0xA4C7 acaba en una +1?
+C 0xA4C9 no cierra: nada
+C 0xA4CA una mas
+C 0xA4CB una mas
+C 0xA4CC una mas
+C 0xA4CD la vuelta, a IX: la pila se va a llenar de fichas
+C 0xA4CF a darles la vuelta
+C 0xA4D1 acaba en una +1?
+C 0xA4D3 no cierra: nada
+C 0xA4D5 4 fichas
+C 0xA4D8 la vuelta, a IX: la pila se va a llenar de fichas
+C 0xA4DA a darles la vuelta
+C 0xA4DC acaba en una +1?
+C 0xA4DE no cierra: nada
+C 0xA4E0 5 fichas
+C 0xA4E3 la vuelta, a IX: la pila se va a llenar de fichas
+C 0xA4E5 a darles la vuelta
+C 0xA4E8 6 fichas
+C 0xA4EB la vuelta, a IX: la pila se va a llenar de fichas
+C 0xA4EF un paso atras
+C 0xA4F0 para deshacer
+C 0xA4F1 cambia de color
+C 0xA4F5 un paso atras
+C 0xA4F6 para deshacer
+C 0xA4F7 cambia de color
+C 0xA4FB un paso atras
+C 0xA4FC para deshacer
+C 0xA4FD cambia de color
+C 0xA501 un paso atras
+C 0xA502 para deshacer
+C 0xA503 cambia de color
+C 0xA507 un paso atras
+C 0xA508 para deshacer
+C 0xA509 cambia de color
+C 0xA50D un paso atras
+C 0xA50E para deshacer
+C 0xA50F cambia de color
+C 0xA511 y vuelve
+L 0xA513 mide_linea_mas  Solo cuenta: C aumenta en las que daria la vuelta
+C 0xA515 un paso mas en esa direccion
+C 0xA517 sigue siendo del otro?
+C 0xA51C un paso mas en esa direccion
+C 0xA51E sigue siendo del otro?
+C 0xA523 un paso mas en esa direccion
+C 0xA525 sigue siendo del otro?
+C 0xA52A un paso mas en esa direccion
+C 0xA52C sigue siendo del otro?
+C 0xA531 un paso mas en esa direccion
+C 0xA533 sigue siendo del otro?
+C 0xA538 un paso mas en esa direccion
+C 0xA53A sigue siendo del otro?
+C 0xA53B no cierra: nada
+C 0xA53D 6 fichas
+L 0xA541 mide_izquierda_mas  Hacia la izquierda, con `dec l`
+C 0xA541 una mas a la izquierda
+C 0xA543 sigue siendo del otro?
+C 0xA546 una mas a la izquierda
+C 0xA548 sigue siendo del otro?
+C 0xA54B una mas a la izquierda
+C 0xA54D sigue siendo del otro?
+C 0xA550 una mas a la izquierda
+C 0xA552 sigue siendo del otro?
+C 0xA555 una mas a la izquierda
+C 0xA557 sigue siendo del otro?
+C 0xA55A una mas a la izquierda
+C 0xA55C sigue siendo del otro?
+C 0xA55D no cierra: nada
+C 0xA55F 6 fichas
+L 0xA563 mide_derecha_mas  Hacia la derecha, con `inc l`
+C 0xA563 una mas a la derecha
+C 0xA565 sigue siendo del otro?
+C 0xA568 una mas a la derecha
+C 0xA56A sigue siendo del otro?
+C 0xA56D una mas a la derecha
+C 0xA56F sigue siendo del otro?
+C 0xA572 una mas a la derecha
+C 0xA574 sigue siendo del otro?
+C 0xA577 una mas a la derecha
+C 0xA579 sigue siendo del otro?
+C 0xA57C una mas a la derecha
+C 0xA57E sigue siendo del otro?
+C 0xA57F no cierra: nada
+C 0xA581 6 fichas
+C 0xA585 acaba en una +1?
+C 0xA587 no cierra: nada
+C 0xA588 una mas
+C 0xA58A acaba en una +1?
+C 0xA58C no cierra: nada
+C 0xA58D una mas
+C 0xA58E una mas
+C 0xA590 acaba en una +1?
+C 0xA592 no cierra: nada
+C 0xA593 una mas
+C 0xA594 una mas
+C 0xA595 una mas
+C 0xA597 acaba en una +1?
+C 0xA599 no cierra: nada
+C 0xA59B 4 fichas
+C 0xA59F acaba en una +1?
+C 0xA5A1 no cierra: nada
+C 0xA5A3 5 fichas
+L 0xA5A7 linea_menos  Lo mismo para el -1: linea de +1 que acaba en un -1
+C 0xA5A9 un paso mas en esa direccion
+C 0xA5AB sigue siendo del otro?
+C 0xA5B0 un paso mas en esa direccion
+C 0xA5B2 sigue siendo del otro?
+C 0xA5B7 un paso mas en esa direccion
+C 0xA5B9 sigue siendo del otro?
+C 0xA5BE un paso mas en esa direccion
+C 0xA5C0 sigue siendo del otro?
+C 0xA5C5 un paso mas en esa direccion
+C 0xA5C7 sigue siendo del otro?
+C 0xA5CC un paso mas en esa direccion
+C 0xA5CE sigue siendo del otro?
+C 0xA5CF no cierra: nada
+C 0xA5D0 a darles la vuelta
+C 0xA5D2 y si no, del -1?
+C 0xA5D4 no cierra: nada
+C 0xA5D5 una mas
+C 0xA5D6 la vuelta, a IX: la pila se va a llenar de fichas
+C 0xA5D8 a darles la vuelta
+C 0xA5DA y si no, del -1?
+C 0xA5DC no cierra: nada
+C 0xA5DD una mas
+C 0xA5DE una mas
+C 0xA5DF la vuelta, a IX: la pila se va a llenar de fichas
+C 0xA5E1 a darles la vuelta
+C 0xA5E3 y si no, del -1?
+C 0xA5E5 no cierra: nada
+C 0xA5E6 una mas
+C 0xA5E7 una mas
+C 0xA5E8 una mas
+C 0xA5E9 la vuelta, a IX: la pila se va a llenar de fichas
+C 0xA5EB a darles la vuelta
+C 0xA5ED y si no, del -1?
+C 0xA5EF no cierra: nada
+C 0xA5F1 4 fichas
+C 0xA5F4 la vuelta, a IX: la pila se va a llenar de fichas
+C 0xA5F6 a darles la vuelta
+C 0xA5F8 y si no, del -1?
+C 0xA5FA no cierra: nada
+C 0xA5FC 5 fichas
+C 0xA5FF la vuelta, a IX: la pila se va a llenar de fichas
+C 0xA601 a darles la vuelta
+C 0xA604 6 fichas
+C 0xA607 la vuelta, a IX: la pila se va a llenar de fichas
+C 0xA60B un paso atras
+C 0xA60C para deshacer
+C 0xA60D cambia de color
+C 0xA611 un paso atras
+C 0xA612 para deshacer
+C 0xA613 cambia de color
+C 0xA617 un paso atras
+C 0xA618 para deshacer
+C 0xA619 cambia de color
+C 0xA61D un paso atras
+C 0xA61E para deshacer
+C 0xA61F cambia de color
+C 0xA623 un paso atras
+C 0xA624 para deshacer
+C 0xA625 cambia de color
+C 0xA629 un paso atras
+C 0xA62A para deshacer
+C 0xA62B cambia de color
+C 0xA62D y vuelve
+L 0xA62F mide_linea_menos  Solo cuenta, para el -1
+C 0xA631 un paso mas en esa direccion
+C 0xA633 sigue siendo del otro?
+C 0xA638 un paso mas en esa direccion
+C 0xA63A sigue siendo del otro?
+C 0xA63F un paso mas en esa direccion
+C 0xA641 sigue siendo del otro?
+C 0xA646 un paso mas en esa direccion
+C 0xA648 sigue siendo del otro?
+C 0xA64D un paso mas en esa direccion
+C 0xA64F sigue siendo del otro?
+C 0xA654 un paso mas en esa direccion
+C 0xA656 sigue siendo del otro?
+C 0xA657 no cierra: nada
+C 0xA659 6 fichas
+L 0xA65D mide_izquierda_menos  Hacia la izquierda
+C 0xA65D una mas a la izquierda
+C 0xA65F sigue siendo del otro?
+C 0xA662 una mas a la izquierda
+C 0xA664 sigue siendo del otro?
+C 0xA667 una mas a la izquierda
+C 0xA669 sigue siendo del otro?
+C 0xA66C una mas a la izquierda
+C 0xA66E sigue siendo del otro?
+C 0xA671 una mas a la izquierda
+C 0xA673 sigue siendo del otro?
+C 0xA676 una mas a la izquierda
+C 0xA678 sigue siendo del otro?
+C 0xA679 no cierra: nada
+C 0xA67B 6 fichas
+L 0xA67F mide_derecha_menos  Hacia la derecha
+C 0xA67F una mas a la derecha
+C 0xA681 sigue siendo del otro?
+C 0xA684 una mas a la derecha
+C 0xA686 sigue siendo del otro?
+C 0xA689 una mas a la derecha
+C 0xA68B sigue siendo del otro?
+C 0xA68E una mas a la derecha
+C 0xA690 sigue siendo del otro?
+C 0xA693 una mas a la derecha
+C 0xA695 sigue siendo del otro?
+C 0xA698 una mas a la derecha
+C 0xA69A sigue siendo del otro?
+C 0xA69B no cierra: nada
+C 0xA69D 6 fichas
+C 0xA6A1 y si no, del -1?
+C 0xA6A3 no cierra: nada
+C 0xA6A4 una mas
+C 0xA6A6 y si no, del -1?
+C 0xA6A8 no cierra: nada
+C 0xA6A9 una mas
+C 0xA6AA una mas
+C 0xA6AC y si no, del -1?
+C 0xA6AE no cierra: nada
+C 0xA6AF una mas
+C 0xA6B0 una mas
+C 0xA6B1 una mas
+C 0xA6B3 y si no, del -1?
+C 0xA6B5 no cierra: nada
+C 0xA6B7 4 fichas
+C 0xA6BB y si no, del -1?
+C 0xA6BD no cierra: nada
+C 0xA6BF 5 fichas
+B 0xA6C3 ===== DESHACER, Y QUE JUGADAS HAY =====
+L 0xA6C3 deshace_menos  Quita la ultima ficha -1: con lo que hay en la pila, las que cambio vuelven a ser +1
+C 0xA6C3 A, a salvo: es el valor de la jugada
+C 0xA6C4 eran del +1
+L 0xA6C8 deshace_mas  Quita la ultima ficha +1
+C 0xA6C8 el valor, a salvo mientras tanto
+C 0xA6C9 eran del -1
+L 0xA6CB deshace_comun
+C 0xA6CB el otro juego de registros
+C 0xA6CC la vuelta
+C 0xA6CD B = cuantas, C = la diferencia de antes
+C 0xA6CE la casilla de la ficha
+C 0xA6CF la diferencia, como estaba
+C 0xA6D2 otra vez vacia
+L 0xA6D4 deshace_bucle_motor
+C 0xA6D4 cada una de las que cambiaron
+C 0xA6D5 anotado en el mapa
+C 0xA6D6 otra
+C 0xA6D8 una vacia mas
+C 0xA6DB la vuelta, a su sitio
+C 0xA6DC el otro juego de registros
+C 0xA6DD el valor, a salvo mientras tanto
+L 0xA6DF puede_mas  Z si el +1 puede jugar en la casilla HL
+C 0xA6E0 ocupada
+C 0xA6E1 nada mas que mirar
+C 0xA6E2 las cuentas, a salvo
+C 0xA6E3 la direccion, a salvo
+C 0xA6E4 E = la casilla
+C 0xA6E6 C = lo que hay que comer
+C 0xA6E8 D = FF: a la izquierda
+C 0xA6EB hay una del otro?
+C 0xA6EC si la linea cierra, no vuelve aqui
+C 0xA6EF a la derecha
+C 0xA6F4 es del -1?
+C 0xA6F8 arriba a la izquierda
+C 0xA6FC la de al lado, en esa direccion
+C 0xA6FF es del -1?
+C 0xA703 arriba
+C 0xA707 es del -1?
+C 0xA70B arriba a la derecha
+C 0xA70F es del -1?
+C 0xA713 abajo a la izquierda
+C 0xA717 la de al lado, en esa direccion
+C 0xA71A es del -1?
+C 0xA71E abajo
+C 0xA722 es del -1?
+C 0xA726 abajo a la derecha
+C 0xA72A es del -1?
+C 0xA72E la casilla, otra vez
+C 0xA72F la direccion
+C 0xA730 las cuentas
+L 0xA732 sigue_linea  Avanza mientras haya fichas del otro
+C 0xA734 un paso mas en esa direccion
+C 0xA736 otra?
+C 0xA739 una propia da cero
+C 0xA73A nada mas que mirar
+C 0xA73B cierra: sale de aqui y de quien la llamo
+C 0xA73C la casilla, otra vez
+C 0xA73D la direccion
+C 0xA73E las cuentas
+L 0xA740 puede_menos  Z si el -1 puede jugar en la casilla HL
+C 0xA741 vacia?
+C 0xA742 nada mas que mirar
+C 0xA743 las cuentas, a salvo
+C 0xA744 la direccion, a salvo
+C 0xA745 la casilla, a salvo
+C 0xA747 C = lo que hay que comer
+C 0xA749 a la izquierda
+C 0xA74D es del +1?
+C 0xA751 a la derecha
+C 0xA756 es del +1?
+C 0xA75A arriba a la izquierda
+C 0xA75E la de al lado, en esa direccion
+C 0xA761 es del +1?
+C 0xA765 arriba
+C 0xA769 es del +1?
+C 0xA76D arriba a la derecha
+C 0xA771 es del +1?
+C 0xA775 abajo a la izquierda
+C 0xA779 la de al lado, en esa direccion
+C 0xA77C es del +1?
+C 0xA780 abajo
+C 0xA784 es del +1?
+C 0xA788 abajo a la derecha
+C 0xA78C es del +1?
+C 0xA790 la casilla, otra vez
+C 0xA791 la direccion
+C 0xA792 las cuentas
+L 0xA794 cuenta_jugadas_mas  A = cuantas puede hacer el +1; en 0xE097, la ultima
+C 0xA794 la jugada elegida
+C 0xA798 A-1 en el tablero del motor
+C 0xA79B 71 casillas con los bordes, que no estan vacias
+L 0xA79E cuenta_jugadas_mas_2
+C 0xA7A3 una mas
+C 0xA7A4 la jugada elegida
+L 0xA7A7 cuenta_jugadas_mas_3
+C 0xA7A8 otra
+L 0xA7AD cuenta_jugadas_menos  Lo mismo para el -1
+C 0xA7AD la jugada elegida
+C 0xA7B1 A-1 en el tablero del motor
+L 0xA7B7 cuenta_jugadas_menos_2
+C 0xA7BC una mas
+C 0xA7BD la jugada elegida
+L 0xA7C0 cuenta_jugadas_menos_3
+C 0xA7C1 otra
+L 0xA7C6 juega_mas  Juega el +1 en 0xE097, de verdad. En 0xE180 deja la lista de las que cambian, acabada en cero
+C 0xA7C6 la lista de casillas
+C 0xA7CA A-1 en el tablero del motor
+C 0xA7CD la jugada elegida
+C 0xA7D4 ocupada
+C 0xA7D7 las ocho direcciones, una por una
+L 0xA7FF juega_mas_fin
+C 0xA7FF fin de la lista
+C 0xA804 no come ninguna: no vale
+C 0xA805 nada mas que mirar
+C 0xA807 la ficha
+L 0xA80A juega_mas_linea
+C 0xA80E la de al lado, en esa direccion
+C 0xA810 es del -1?
+C 0xA811 al lado no hay una del otro
+L 0xA812 juega_mas_linea_2
+C 0xA814 un paso mas en esa direccion
+C 0xA815 B = largo de la linea
+C 0xA817 es del -1?
+C 0xA81B acaba en un hueco
+C 0xA81D o en el borde
+L 0xA821 juega_mas_vuelta
+C 0xA821 hacia atras
+C 0xA823 un paso atras
+C 0xA826 a la lista
+C 0xA82B otra
+L 0xA82E juega_menos  Juega el -1 en 0xE097, y avanza por el libro
+C 0xA82E la lista de casillas
+C 0xA832 A-1 en el tablero del motor
+C 0xA835 la jugada elegida
+C 0xA83C vacia?
+C 0xA83F las ocho direcciones
+L 0xA867 juega_menos_fin
+C 0xA86C es cero?
+C 0xA86D no vale
+C 0xA872 la jugada del jugador, al libro
+B 0xA877 ===== EL LIBRO DE APERTURAS =====
+L 0xA877 sigue_el_libro  Busca la jugada del jugador entre las que el libro conoce; si no esta, se acabo el libro
+C 0xA877 en que punto
+C 0xA87C ya se habia salido
+C 0xA87E la jugada, girada como el libro
+L 0xA882 sigue_el_libro_2
+C 0xA883 vacia?
+C 0xA884 fin de la lista
+C 0xA887 a donde lleva
+C 0xA88B es esta?
+C 0xA88E el punto siguiente
+L 0xA893 sale_del_libro
+C 0xA896 donde va el libro
+L 0xA89A gira_casilla  Segun 0xE0B4: bit 0, media vuelta; bit 1, cambiar filas por columnas
+C 0xA89A giro del libro
+C 0xA8A0 5A menos la casilla: media vuelta
+L 0xA8A4 gira_casilla_2
+C 0xA8A4 giro del libro
+C 0xA8A9 el otro juego de registros
+C 0xA8AA C = fila
+L 0xA8AC gira_casilla_3
+C 0xA8AC una mas
+C 0xA8B3 B = columna
+C 0xA8B4 columna x 9 + fila
+C 0xA8B9 el otro juego de registros
+L 0xA8BB juega_menos_linea
+C 0xA8BF la de al lado, en esa direccion
+C 0xA8C1 es del +1?
+C 0xA8C2 al lado no hay una del otro
+L 0xA8C3 juega_menos_linea_2
+C 0xA8C5 un paso mas en esa direccion
+C 0xA8C8 es del +1?
+C 0xA8CC acaba en un hueco
+C 0xA8CE o en el borde
+L 0xA8D2 juega_menos_vuelta
+C 0xA8D4 un paso atras
+C 0xA8D7 a la lista
+C 0xA8DC otra
+L 0xA8DF tablero_vacio  91 bytes a 55, el borde, y dentro las ocho filas a cero
+C 0xA8DF los pesos y variables del motor
+C 0xA8E3 el tablero del motor
+C 0xA8EC el borde
+C 0xA8F0 A-1
+L 0xA8F5 tablero_vacio_fila
+L 0xA8F7 tablero_vacio_casilla
+C 0xA8FA otra
+C 0xA8FC nueve bytes por fila: ocho y un borde
+L 0xA904 cambia_signo  +1 por -1 en todo el tablero
+C 0xA904 A-1 en el tablero del motor
+L 0xA909 cambia_signo_fila
+L 0xA90B cambia_signo_casilla
+C 0xA90E anotado en el mapa
+C 0xA910 otra
+B 0xA917 ===== ORDENAR LAS JUGADAS =====
+L 0xA917 ordena_mas  Prueba cada jugada del +1 con una busqueda corta y las deja en la pila de mejor a peor, con su nota
+C 0xA917 las cuentas, a salvo
+C 0xA918 si se busca el final
+C 0xA91B lo que falta por bajar
+C 0xA91E las cuentas, a salvo
+C 0xA921 para saber luego cuantas son
+C 0xA927 en el medio juego, una jugada por delante
+C 0xA92C en el final, dos menos que las que quedan
+C 0xA932 o diez menos
+L 0xA934 ordena_mas_2
+C 0xA934 y nunca mas de tres
+L 0xA93A ordena_mas_3
+C 0xA93A lo que falta por mirar
+C 0xA93D la lista de vacias, menos uno
+C 0xA944 un cero al fondo de la pila: fin de la lista
+L 0xA945 ordena_mas_casilla
+C 0xA94A se acabo la lista?
+C 0xA94E de vuelta al tablero
+C 0xA951 hay ficha: +1 y -1 son impares
+C 0xA956 la pone
+C 0xA95B la direccion, a salvo
+C 0xA95E los dos han movido
+C 0xA960 el +1 ha podido mover
+C 0xA963 0 y 2: mirar si hay pocas jugadas
+C 0xA966 0xE0AC = 1: sin cortes rapidos
+C 0xA969 ventana: todo
+C 0xA96F cortes rapidos, otra vez
+C 0xA973 bajar mas con dos jugadas?
+C 0xA979 la casilla, otra vez
+C 0xA97A deshace la jugada
+C 0xA97D H = la nota, L = la casilla
+C 0xA97E la casilla, a salvo
+C 0xA97F a su sitio en la lista
+L 0xA985 ordena_menos  Lo mismo para el -1
+C 0xA985 las cuentas, a salvo
+C 0xA986 1 = medio juego, 2 = quien gana
+C 0xA989 lo que falta por mirar
+C 0xA98C las cuentas, a salvo
+C 0xA98F la pila, para volver
+L 0xA9A2 ordena_menos_2
+L 0xA9A8 ordena_menos_3
+C 0xA9A8 lo que falta por mirar
+C 0xA9AB la lista de vacias, menos uno
+C 0xA9B2 la casilla, a salvo
+L 0xA9B3 ordena_menos_casilla
+C 0xA9B8 se acabo la lista?
+C 0xA9BB de vuelta al tablero
+C 0xA9BE hay ficha: +1 y -1 son impares
+C 0xA9C3 la pone
+C 0xA9C8 la direccion, a salvo
+C 0xA9CD el -1 ha podido mover
+C 0xA9D0 0 y 2: mirar si hay pocas jugadas
+C 0xA9D3 1 = sin cortes rapidos
+C 0xA9DC 1 = sin cortes rapidos
+C 0xA9E0 bajar mas con dos jugadas?
+C 0xA9E6 la casilla, otra vez
+C 0xA9E7 deshace la jugada
+C 0xA9EB la casilla, a salvo
+C 0xA9EC a su sitio en la lista
+L 0xA9F2 ordena_fin
+C 0xA9F2 DE = la lista
+C 0xA9F7 la pila de antes
+C 0xA9FC cuantos bytes ocupa
+C 0xA9FF dos por jugada
+C 0xAA01 menos el cero del fondo: A = cuantas hay
+C 0xAA05 las cuentas
+C 0xAA06 1 = medio juego, 2 = quien gana
+C 0xAA09 lo que falta por mirar
+C 0xAA0C las cuentas
+C 0xAA0D la vuelta
+C 0xAA0E y se queda con la lista en la pila
+L 0xAA11 inserta_mas  La baja por la pila hasta que tenga por debajo una peor
+C 0xAA15 la direccion
+L 0xAA16 inserta_mas_2
+C 0xAA16 la direccion
+C 0xAA17 las cuentas
+C 0xAA18 mejor que la siguiente?
+C 0xAA1C si no, se cambian
+C 0xAA1D las cuentas, a salvo
+C 0xAA1E la direccion
+L 0xAA21 inserta_menos  Lo mismo, de menor a mayor
+C 0xAA25 la direccion
+L 0xAA26 inserta_menos_2
+C 0xAA26 la direccion
+C 0xAA27 las cuentas
+C 0xAA29 el fondo
+C 0xAA2F la direccion, a salvo
+C 0xAA30 las cuentas, a salvo
+C 0xAA31 la direccion
+L 0xAA34 inserta_fin
+L 0xAA36 mira_jugadas_mas  D = cuantas puede hacer el +1 y E = la ultima, mirando solo las vacias
+C 0xAA36 la lista de vacias, menos uno
+C 0xAA3D de vuelta al tablero
+L 0xAA3F mira_jugadas_mas_2
+C 0xAA44 se acabo la lista?
+C 0xAA45 nada mas que mirar
+L 0xAA50 mira_jugadas_menos  Lo mismo para el -1
+C 0xAA50 la lista de vacias, menos uno
+C 0xAA57 de vuelta al tablero
+L 0xAA59 mira_jugadas_menos_2
+C 0xAA5E se acabo la lista?
+C 0xAA5F nada mas que mirar
+B 0xAA6A ===== EL FINAL, HASTA LA ULTIMA CASILLA =====
+L 0xAA6A final_mas  Mueve el +1; con 11 vacias o mas, ordenando las jugadas
+C 0xAA6A lo que falta por mirar
+C 0xAA6D con 10 o menos ya no compensa
+C 0xAA75 una sola jugada
+C 0xAA78 ninguna
+C 0xAA81 de mejor a peor
+C 0xAA84 0xAA0F ha dejado en DE el principio de la lista
+L 0xAA86 final_mas_prueba
+C 0xAA86 la casilla, otra vez
+C 0xAA88 es cero?
+C 0xAA8C la pone
+C 0xAA8F las cuentas, a salvo
+C 0xAA90 la direccion, a salvo
+C 0xAA93 el +1 ha podido mover
+C 0xAA97 le toca al -1
+C 0xAA9C la direccion
+C 0xAA9D las cuentas
+C 0xAA9E deshace la jugada
+C 0xAAA8 corte
+L 0xAAAB final_mas_fin
+L 0xAAAF final_mas_unica
+L 0xAABA final_mas_pasa
+C 0xAABA diferencia de fichas; 0x80, empate
+C 0xAABD el otro tambien paso?
+C 0xAAC1 fin: la diferencia de fichas
+C 0xAAC2 el +1 ha podido mover
+L 0xAAC6 final_menos  Mueve el -1
+C 0xAAC6 lo que falta por mirar
+C 0xAADD de mejor a peor para el -1
+L 0xAAE0 final_menos_prueba
+C 0xAAE0 la casilla, otra vez
+C 0xAAE2 es cero?
+C 0xAAE5 la pone
+C 0xAAE8 las cuentas, a salvo
+C 0xAAEB el -1 ha podido mover
+C 0xAAEF le toca al +1
+C 0xAAF4 las cuentas
+C 0xAAF5 deshace la jugada
+L 0xAB01 final_menos_fin
+L 0xAB05 final_menos_unica
+L 0xAB10 final_menos_pasa
+C 0xAB10 diferencia de fichas
+C 0xAB13 el +1 ha podido mover
+C 0xAB18 el -1 ha podido mover
+L 0xAB1F final_raiz  Diez vacias o menos: la primera jugada del calculo exacto
+C 0xAB1F la lista de vacias, menos uno
+L 0xAB25 final_raiz_casilla
+C 0xAB2A se acabo la lista?
+C 0xAB2B nada mas que mirar
+C 0xAB2D de vuelta al tablero
+C 0xAB2F hay ficha: +1 y -1 son impares
+C 0xAB34 la pone
+C 0xAB39 las cuentas, a salvo
+C 0xAB3A la direccion, a salvo
+C 0xAB3D el +1 ha podido mover
+C 0xAB41 le toca al -1
+C 0xAB46 la direccion
+C 0xAB47 las cuentas
+C 0xAB48 deshace la jugada
+C 0xAB51 D = la mejor
+L 0xAB56 final_corto_mas  Sin ordenar, por la lista de vacias
+C 0xAB56 lo que falta por mirar
+C 0xAB5A queda una sola casilla
+C 0xAB5C el +1 ha podido mover
+C 0xAB60 la lista de vacias, menos uno
+L 0xAB63 final_corto_mas_casilla
+C 0xAB65 vacia?
+C 0xAB69 de vuelta al tablero
+C 0xAB6B hay ficha: +1 y -1 son impares
+C 0xAB6F la pone
+C 0xAB74 las cuentas, a salvo
+C 0xAB75 la direccion, a salvo
+C 0xAB76 el +1 ha podido mover
+C 0xAB7A le toca al -1
+C 0xAB7D el +1 ha podido mover
+C 0xAB81 la direccion
+C 0xAB82 las cuentas
+C 0xAB83 deshace la jugada
+L 0xAB8E final_corto_mas_pasa
+C 0xAB8F el +1 ha podido mover
+C 0xAB94 el otro tambien paso?
+C 0xAB9A fin: la diferencia de fichas
+L 0xAB9E ultima_casilla_mas  Busca la unica vacia y cuenta sin ponerla
+C 0xAB9E la lista de vacias, menos uno
+L 0xABA3 ultima_casilla_mas_2
+C 0xABA6 vacia?
+L 0xABAD final_corto_menos  Lo mismo para el -1
+C 0xABAD lo que falta por mirar
+C 0xABB3 el -1 ha podido mover
+C 0xABB7 la lista de vacias, menos uno
+L 0xABBA final_corto_menos_casilla
+C 0xABBC vacia?
+C 0xABC0 de vuelta al tablero
+C 0xABC2 hay ficha: +1 y -1 son impares
+C 0xABC6 la pone
+C 0xABCB las cuentas, a salvo
+C 0xABCC la direccion, a salvo
+C 0xABCD el -1 ha podido mover
+C 0xABD1 le toca al +1
+C 0xABD4 el -1 ha podido mover
+C 0xABD8 la direccion
+C 0xABD9 las cuentas
+C 0xABDA deshace la jugada
+L 0xABE7 final_corto_menos_pasa
+C 0xABE8 el -1 ha podido mover
+C 0xABED el +1 ha podido mover
+C 0xABF4 diferencia de fichas; 0x80, empate
+L 0xABF8 ultima_casilla_menos
+C 0xABF8 la lista de vacias, menos uno
+L 0xABFD ultima_casilla_menos_2
+C 0xAC00 vacia?
+B 0xAC07 ===== SE QUEDA ALGUIEN SIN FICHAS? =====
+L 0xAC07 exterminio_mas  Una o dos jugadas por delante: puede alguno acabar con todas las del otro? 0x40 pierde el +1, 0xC0 gana, 0x80 ni una cosa ni la otra
+C 0xAC07 lo que falta por mirar
+C 0xAC0A es cero?
+C 0xAC0D el +1 ha podido mover
+C 0xAC11 la lista de vacias, menos uno
+L 0xAC14 exterminio_mas_casilla
+C 0xAC16 vacia?
+C 0xAC1A de vuelta al tablero
+C 0xAC1C hay ficha: +1 y -1 son impares
+C 0xAC20 la pone
+C 0xAC25 las cuentas, a salvo
+C 0xAC26 la direccion, a salvo
+C 0xAC27 el +1 ha podido mover
+C 0xAC2B le toca al -1
+C 0xAC2E el +1 ha podido mover
+C 0xAC32 la direccion
+C 0xAC33 las cuentas
+C 0xAC34 deshace la jugada
+L 0xAC3F exterminio_mas_pasa
+C 0xAC40 el +1 ha podido mover
+C 0xAC45 el -1 ha podido mover
+L 0xAC4D exterminio_cuenta
+C 0xAC4D las fichas que habra en el tablero
+C 0xAC50 lo que falta por mirar
+C 0xAC54 diferencia de fichas; 0x80, empate
+C 0xAC57 la diferencia
+C 0xAC5A son todas del +1?
+C 0xAC5F o todas del -1?
+L 0xAC66 exterminio_fin
+C 0xAC66 nadie puede mover: cuentan las fichas
+C 0xAC71 empate
+L 0xAC74 exterminio_menos  Lo mismo para el -1
+C 0xAC74 lo que falta por mirar
+C 0xAC77 es cero?
+C 0xAC7A el -1 ha podido mover
+C 0xAC7E la lista de vacias, menos uno
+L 0xAC81 exterminio_menos_casilla
+C 0xAC83 vacia?
+C 0xAC87 de vuelta al tablero
+C 0xAC89 hay ficha: +1 y -1 son impares
+C 0xAC8D la pone
+C 0xAC92 las cuentas, a salvo
+C 0xAC93 la direccion, a salvo
+C 0xAC94 el -1 ha podido mover
+C 0xAC98 le toca al +1
+C 0xAC9B el -1 ha podido mover
+C 0xAC9F la direccion
+C 0xACA0 las cuentas
+C 0xACA1 deshace la jugada
+L 0xACAD exterminio_menos_pasa
+C 0xACAE el -1 ha podido mover
+C 0xACB3 el +1 ha podido mover
+D 0xACBC 0xACF8 orden_casillas  Las 60 casillas vacias, en el orden en que se prueban: A-1, H-1, A-8, H-8, las C-1, F-1... y al final B-2, G-2, B-7 y G-7
+F 0xACBC 4,8
+D 0xACF8 0xACF9 suelto_acf8  Un cero: la lista acaba aqui, aunque se recorre por cuenta
+D 0xACF9 0xADF9 clases_y_saltos  256 bytes que se copian a 0xE200. De 0xE20A a 0xE250, la clase de cada casilla, que es el desplazamiento de su rutina. Desde 0xE256, 36 saltos de cinco bytes, `ld h,E0 / jp nn`; los dos ultimos dan la vuelta y caen en 0xE200
+F 0xACF9 5,5,9,9,9,9,9,9,9,9,4,5
+B 0xADF9 ===== CUANTO VALE UNA POSICION =====
+L 0xADF9 valora_menos  Le toca al -1. A = de 0x41 a 0xBF, 0x80 igualado, mas alto mejor para el +1; 0x40 y 0xC0, perdida y ganada. En 0xE0A8, 1 o 2 si hay que bajar una jugada mas
+C 0xADF9 0xE098: a quien le toca
+C 0xADFD solo en el medio juego
+C 0xAE04 cuenta las fichas
+L 0xAE0D valora_menos_cuenta
+C 0xAE0E es del +1?
+C 0xAE11 D = del +1
+C 0xAE12 una mas
+L 0xAE15 valora_menos_cuenta_2
+C 0xAE15 y si no, del -1?
+C 0xAE19 E = del -1
+C 0xAE1A una mas
+L 0xAE1B valora_menos_cuenta_3
+C 0xAE1C otra
+C 0xAE1F D = en total
+C 0xAE25 al +1 le quedan menos de siete fichas?
+C 0xAE2A dos jugadas por delante
+C 0xAE2E o menos de tres al -1?
+L 0xAE32 valora_menos_peligro
+C 0xAE32 lo que falta por mirar
+C 0xAE37 lo que falta por mirar
+C 0xAE3B fichas que habra al llegar al fondo
+C 0xAE3E puede alguien quedarse sin ninguna?
+C 0xAE41 el valor, a salvo mientras tanto
+C 0xAE43 lo que falta por mirar
+C 0xAE46 si: ya esta decidido
+L 0xAE4F valora_mas  Le toca al +1
+C 0xAE4F a quien le toca: 01 o FF
+C 0xAE53 1 = medio juego, 2 = quien gana
+C 0xAE59 cuenta las fichas
+L 0xAE62 valora_mas_cuenta
+C 0xAE63 es del +1?
+C 0xAE67 una mas
+L 0xAE6A valora_mas_cuenta_2
+C 0xAE6A y si no, del -1?
+C 0xAE6F una mas
+L 0xAE70 valora_mas_cuenta_3
+C 0xAE71 otra
+C 0xAE7A al -1 le quedan menos de siete?
+C 0xAE83 o menos de tres al +1?
+L 0xAE87 valora_mas_peligro
+C 0xAE87 lo que falta por mirar
+C 0xAE8C lo que falta por mirar
+C 0xAE90 fichas que habra al llegar al fondo
+C 0xAE93 puede alguien quedarse sin ninguna?
+C 0xAE96 el valor, a salvo mientras tanto
+C 0xAE98 lo que falta por mirar
+C 0xAE9B el valor, a salvo mientras tanto
+L 0xAEA2 valora  La cuenta larga: jugadas disponibles, fichas al descubierto, bordes, esquinas y fichas seguras
+C 0xAEA2 0xE099: bordes y esquinas; 0x80 es igualado
+C 0xAEA6 se empieza de cero
+C 0xAEA7 0xE0A8 = 0: valorada
+C 0xAEAC sumas del +1
+C 0xAEAF y del -1
+C 0xAEB2 casillas en disputa
+C 0xAEB5 jugadas de cada uno
+C 0xAEB8 bordes seguros
+C 0xAEBB cuatro mapas del tablero, de 128 bytes
+C 0xAEBE 0xE300 marcas y 0xE380 lineas; 0xE400 valores del +1 y 0xE480 del -1
+C 0xAEC4 anotado en el mapa
+C 0xAEC7 primera vuelta: las fichas
+L 0xAECC valora_fila
+L 0xAECE valora_casilla
+C 0xAECF vacia?
+C 0xAED0 vacia
+C 0xAED3 las cuentas, a salvo
+C 0xAED4 la casilla, a salvo
+C 0xAED8 una del +1
+C 0xAEDA por cuantos lados se le puede dar la vuelta
+C 0xAEDD el otro juego de registros
+C 0xAEDE la casilla, otra vez
+C 0xAEDF las cuentas
+C 0xAEE1 por ninguno: no tiene huecos al lado
+C 0xAEE6 columna A
+C 0xAEEB columna H
+C 0xAEEE fila 1
+C 0xAEF3 fila 8
+C 0xAEF8 0xE0A0: lo expuestas que estan las del +1
+C 0xAEFE fichas del +1 al descubierto
+C 0xAF01 el mapa de valores
+C 0xAF03 la otra mitad del mapa
+C 0xAF06 la primera mitad
+L 0xAF0A valora_en_el_borde
+C 0xAF0A el mapa de valores
+C 0xAF0C la otra mitad del mapa
+C 0xAF0F la primera mitad
+L 0xAF11 valora_marca_mas
+C 0xAF11 el mapa de marcas
+C 0xAF13 marca 10: descubierta, pero a salvo por ahora
+C 0xAF16 es cero?
+C 0xAF19 marca 01: se le puede dar la vuelta ya
+C 0xAF1B la otra mitad del mapa
+C 0xAF1D anotado en el mapa
+L 0xAF20 valora_ficha_menos  Lo mismo con una del -1
+C 0xAF25 el otro juego de registros
+C 0xAF26 la casilla, otra vez
+C 0xAF27 las cuentas
+C 0xAF29 es cero?
+C 0xAF3F 0xE09E: lo expuestas que estan las del -1
+C 0xAF45 fichas del -1 al descubierto
+C 0xAF48 el mapa de valores
+C 0xAF4A la otra mitad del mapa
+C 0xAF4D la primera mitad
+L 0xAF51 valora_en_el_borde_2
+C 0xAF51 el mapa de valores
+C 0xAF53 la otra mitad del mapa
+C 0xAF56 la primera mitad
+L 0xAF58 valora_marca_menos
+C 0xAF58 el mapa de marcas
+C 0xAF5A marca 20
+C 0xAF5D es cero?
+C 0xAF61 marca 04
+C 0xAF63 la otra mitad del mapa
+C 0xAF65 anotado en el mapa
+L 0xAF66 valora_casilla_sigue
+C 0xAF66 de vuelta al tablero
+C 0xAF68 la primera mitad
+L 0xAF6A valora_casilla_fin
+C 0xAF74 segunda vuelta: las casillas vacias
+L 0xAF79 valora_vacias_fila
+L 0xAF7B valora_vacia
+C 0xAF7C vacia?
+C 0xAF7D ocupada
+C 0xAF80 0xE400 y 0xE480: alguien puede jugar aqui?
+C 0xAF83 la otra mitad del mapa
+C 0xAF88 la primera mitad
+C 0xAF8A es cero?
+C 0xAF8B nadie
+C 0xAF8E las cuentas, a salvo
+C 0xAF8F la casilla, a salvo
+C 0xAF90 la casilla, a salvo
+C 0xAF91 una casilla en disputa
+C 0xAF94 que se come desde aqui y cuantos huecos la rodean
+C 0xAF97 la casilla, otra vez
+C 0xAF98 el mapa de marcas
+C 0xAF9A los pesos y variables del motor
+C 0xAF9E el otro juego de registros
+C 0xAFA0 el +1 no toca nada
+C 0xAFA7 toca, pero no come
+C 0xAFA9 suma de las jugadas del +1
+C 0xAFAF 0xE0A9: una jugada mas del +1
+C 0xAFB2 el otro juego de registros
+C 0xAFB3 marca 02: aqui juega el +1
+C 0xAFB5 el otro juego de registros
+C 0xAFB6 los huecos de alrededor
+C 0xAFBB 23 menos los huecos y menos lo que destapa
+C 0xAFC0 nunca menos de cero
+C 0xAFC3 se empieza de cero
+L 0xAFC4 valora_jugada_mas
+C 0xAFCA todos los huecos son tranquilos: un cuarto mas
+C 0xAFCC a la mitad
+C 0xAFCE a la mitad
+L 0xAFD2 valora_jugada_mas_2
+C 0xAFD3 a la mitad
+C 0xAFD7 el otro juego de registros
+C 0xAFD9 mas lo que ya tenia
+C 0xAFDA el otro juego de registros
+C 0xAFDB como mucho 14
+L 0xAFE1 valora_jugada_mas_3
+C 0xAFE2 D x B / 16, bit a bit
+C 0xAFE3 a la mitad
+L 0xAFE8 valora_jugada_mas_4
+C 0xAFE8 a la mitad
+C 0xAFEA a la mitad
+L 0xAFEF valora_jugada_mas_5
+C 0xAFEF a la mitad
+C 0xAFF1 a la mitad
+L 0xAFF6 valora_jugada_mas_6
+C 0xAFF6 a la mitad
+C 0xAFF8 a la mitad
+L 0xAFFD valora_jugada_mas_7
+C 0xAFFE a la mitad
+C 0xB000 el otro juego de registros
+C 0xB001 lo que vale esta jugada
+C 0xB002 el otro juego de registros
+C 0xB004 y a la suma del +1
+C 0xB007 suma de las jugadas del +1
+C 0xB00A en cuantas lineas come
+C 0xB00B se reparte: 12, 6, 4, 3 o 2 dieciseisavos
+L 0xB022 valora_reparto_mas
+C 0xB022 se empieza de cero
+C 0xB023 a la mitad
+L 0xB028 valora_reparto_mas_2
+C 0xB028 a la mitad
+C 0xB02A a la mitad
+L 0xB02F valora_reparto_mas_3
+C 0xB02F a la mitad
+C 0xB031 a la mitad
+L 0xB036 valora_reparto_mas_4
+C 0xB036 a la mitad
+C 0xB038 a la mitad
+L 0xB03D valora_reparto_mas_5
+C 0xB03D el valor, a salvo mientras tanto
+C 0xB03F el otro juego de registros
+C 0xB040 la casilla, a salvo
+C 0xB042 el valor, a salvo mientras tanto
+C 0xB044 las fichas que se comen
+L 0xB049 valora_reparto_mas_6
+C 0xB04B cada una, un poco mas expuesta
+C 0xB04E otra
+C 0xB050 la casilla, otra vez
+C 0xB052 el otro juego de registros
+L 0xB053 valora_vacia_menos  Lo mismo para el -1
+C 0xB054 es cero?
+C 0xB05E suma de las jugadas del -1
+C 0xB064 0xE0AA: una jugada mas del -1
+C 0xB067 el otro juego de registros
+C 0xB068 marca 08: aqui juega el -1
+C 0xB06A el otro juego de registros
+C 0xB078 se empieza de cero
+L 0xB079 valora_jugada_menos
+C 0xB081 a la mitad
+C 0xB083 a la mitad
+L 0xB087 valora_jugada_menos_2
+C 0xB088 a la mitad
+C 0xB08C el otro juego de registros
+C 0xB08D 0xE480
+C 0xB091 mas lo que ya tenia
+C 0xB092 el otro juego de registros
+L 0xB099 valora_jugada_menos_3
+C 0xB09A se empieza de cero
+C 0xB09B a la mitad
+L 0xB0A0 valora_jugada_menos_4
+C 0xB0A0 a la mitad
+C 0xB0A2 a la mitad
+L 0xB0A7 valora_jugada_menos_5
+C 0xB0A7 a la mitad
+C 0xB0A9 a la mitad
+L 0xB0AE valora_jugada_menos_6
+C 0xB0AE a la mitad
+C 0xB0B0 a la mitad
+L 0xB0B5 valora_jugada_menos_7
+C 0xB0B6 a la mitad
+C 0xB0B8 el otro juego de registros
+C 0xB0B9 anotado en el mapa
+C 0xB0BA el otro juego de registros
+C 0xB0BC a la suma del -1
+C 0xB0BF suma de las jugadas del -1
+L 0xB0DA valora_reparto_menos
+C 0xB0DA se empieza de cero
+C 0xB0DB a la mitad
+L 0xB0E0 valora_reparto_menos_2
+C 0xB0E0 a la mitad
+C 0xB0E2 a la mitad
+L 0xB0E7 valora_reparto_menos_3
+C 0xB0E7 a la mitad
+C 0xB0E9 a la mitad
+L 0xB0EE valora_reparto_menos_4
+C 0xB0EE a la mitad
+C 0xB0F0 a la mitad
+L 0xB0F5 valora_reparto_menos_5
+C 0xB0F7 fichas del +1 junto al hueco
+L 0xB0FC valora_reparto_menos_6
+C 0xB101 otra
+L 0xB103 valora_vacia_sigue
+C 0xB103 la casilla, otra vez
+C 0xB104 las cuentas
+L 0xB105 valora_vacia_fin
+C 0xB10F tercera vuelta: las fichas a las que se les puede dar la vuelta
+C 0xB114 el otro juego de registros
+C 0xB117 lo expuesto, a la mitad
+C 0xB11B fichas del -1 al descubierto
+C 0xB11F a la mitad
+C 0xB127 el otro juego de registros
+L 0xB128 valora_expuestas_fila
+L 0xB12A valora_expuesta
+C 0xB12B marcas 01 y 04
+C 0xB130 lo que ha acumulado
+C 0xB135 como mucho 26
+L 0xB13B valora_expuesta_2
+C 0xB13D el otro juego de registros
+C 0xB141 de las del +1
+L 0xB144 valora_expuesta_menos
+L 0xB147 valora_expuesta_3
+C 0xB147 el otro juego de registros
+L 0xB148 valora_expuesta_fin
+C 0xB149 otra
+C 0xB14F el otro juego de registros
+C 0xB150 y otra vez a la mitad
+C 0xB158 fichas del +1 al descubierto
+C 0xB15B fichas del -1 al descubierto
+C 0xB15E de vuelta al tablero
+C 0xB160 0xE0AB: 2 = no mires si hay pocas jugadas
+C 0xB167 a quien le toca?
+C 0xB16D jugadas del -1
+L 0xB172 valora_pocas_mas
+C 0xB172 jugadas del +1
+L 0xB175 valora_pocas
+C 0xB179 una o ninguna: no se valora, que se baje una jugada mas
+L 0xB17E valora_pocas_2
+C 0xB181 dos: tambien, si no se ha hecho ya
+L 0xB186 valora_sigue
+C 0xB188 puntos de bordes y esquinas
+C 0xB18B las cuentas, a salvo
+C 0xB18C fichas a las que ya no se puede dar la vuelta
+C 0xB18F IY = 2 por cada segura y 1 por cada casi segura, con su signo
+C 0xB191 de vuelta al tablero
+C 0xB193 puntos de bordes y esquinas
+C 0xB197 las cuatro esquinas: casilla y sus dos bordes
+C 0xB199 A-1
+C 0xB19F H-1
+C 0xB1A7 A-8
+C 0xB1AF H-8
+C 0xB1B7 lo de las esquinas
+C 0xB1BC las cuentas
+C 0xB1BD mas el 0x80
+C 0xB1BE las cuentas
+C 0xB1BF mas las seguras
+C 0xB1C0 la casilla, a salvo
+C 0xB1C1 suma de las jugadas del -1
+C 0xB1C4 el -1: sus jugadas y las fichas del otro que tiene a tiro
+C 0xB1C9 la casilla, a salvo
+C 0xB1CA suma de las jugadas del +1
+C 0xB1CD el +1
+C 0xB1D2 las cuentas
+C 0xB1D3 se empieza de cero
+C 0xB1D4 la diferencia, entre 256
+C 0xB1DA las cuentas
+C 0xB1DC 0xE09C: lo que valia la posicion de partida
+C 0xB1DE el centro de la escala
+C 0xB1E3 de vuelta al tablero
+C 0xB1E5 por debajo de cero?
+L 0xB1E9 valora_minimo
+C 0xB1E9 0x41: lo peor sin estar perdido
+L 0xB1EC valora_por_arriba
+C 0xB1EF 0xBF: lo mejor sin estar ganado
+L 0xB1F2 valora_recorta
+B 0xB1FC ===== LAS ESQUINAS Y LOS BORDES =====
+L 0xB1FC esquina  E = la esquina; B y C, hacia donde van sus dos bordes
+C 0xB1FD la casilla, a salvo
+C 0xB1FE la direccion, a salvo
+C 0xB1FF las cuentas, a salvo
+C 0xB201 un borde
+C 0xB204 las cuentas
+C 0xB205 la direccion
+C 0xB206 la casilla, otra vez
+C 0xB207 la casilla, a salvo
+C 0xB208 la direccion, a salvo
+C 0xB209 las cuentas, a salvo
+C 0xB20B el otro
+C 0xB20E las cuentas
+C 0xB20F la direccion
+C 0xB210 la casilla, otra vez
+C 0xB212 vacia
+C 0xB216 es del -1?
+L 0xB21C esquina_del_mas  La esquina es del +1, o esta a punto de serlo
+C 0xB21C como esta la esquina
+C 0xB21F puntos por los dos bordes
+C 0xB222 puntos de este borde
+C 0xB225 es cero?
+C 0xB226 negativo: nada
+C 0xB228 bordes seguros
+C 0xB22B bordes seguros
+C 0xB22F al total
+C 0xB232 puntos de bordes y esquinas
+L 0xB236 borde_desde_esquina_mas
+C 0xB236 se empieza con 4
+C 0xB239 puntos de este borde
+C 0xB23D las cuentas, a salvo
+C 0xB23E la direccion, a salvo
+C 0xB240 la casilla, a salvo
+C 0xB244 la casilla, otra vez
+C 0xB245 la direccion
+C 0xB246 las cuentas
+L 0xB24A borde_mas  Recorre un borde desde la esquina, sumando las fichas propias que quedan sujetas
+C 0xB24A hacia donde van los dos bordes
+C 0xB24E seis casillas entre esquina y esquina
+C 0xB252 la esquina ya cuenta como segura?
+L 0xB257 borde_mas_seguras
+C 0xB259 un paso mas en esa direccion
+C 0xB261 otra
+L 0xB265 borde_mas_seguras_2
+L 0xB269 borde_mas_2
+C 0xB26C la de al lado, en esa direccion
+C 0xB26E es del -1?
+C 0xB26F al lado hay una del otro
+C 0xB272 al lado, un hueco
+C 0xB275 como esta la esquina: 0 y 3 cogida, 2 a tiro
+C 0xB279 una mas en la cuenta
+L 0xB27A borde_mas_propias
+C 0xB27C un paso mas en esa direccion
+C 0xB27E es del +1?
+C 0xB281 una mas, pegada a la esquina
+C 0xB282 otra
+L 0xB285 borde_mas_fin_propias
+C 0xB285 puntos de este borde
+C 0xB288 dos puntos cada una
+C 0xB28A puntos de este borde
+L 0xB28F borde_mas_tras
+C 0xB290 vacia?
+C 0xB293 quedan casillas del borde?
+L 0xB298 borde_mas_del_otro
+C 0xB298 una mas en la cuenta
+L 0xB299 borde_mas_del_otro_2
+C 0xB29B un paso mas en esa direccion
+L 0xB29C borde_mas_del_otro_3
+C 0xB29D es del -1?
+C 0xB2A0 una mas en la cuenta
+C 0xB2A1 otra
+L 0xB2A4 borde_mas_hueco
+C 0xB2A7 quedan casillas del borde?
+C 0xB2AB puede jugar alguien en ese hueco?
+C 0xB2B1 puntos de este borde
+C 0xB2B4 no: tambien valen dos
+C 0xB2B6 peso 4: puntos de salida de un borde
+C 0xB2B9 puntos de este borde
+L 0xB2BD borde_mas_propia_lejos
+C 0xB2BD como esta la esquina: 0 y 3 cogida, 2 a tiro
+C 0xB2C1 puntos de este borde
+C 0xB2C7 puntos de este borde
+L 0xB2CE borde_mas_propia_lejos_2
+C 0xB2D0 puntos de este borde
+L 0xB2D7 borde_mas_propia_lejos_3
+C 0xB2D9 un paso mas en esa direccion
+C 0xB2DB es del +1?
+C 0xB2DE una mas en la cuenta
+L 0xB2DF borde_mas_propia_lejos_4
+C 0xB2DF otra
+L 0xB2E2 borde_mas_propia_lejos_5
+C 0xB2E2 como esta la esquina: 0 y 3 cogida, 2 a tiro
+C 0xB2E8 como esta la esquina: 0 y 3 cogida, 2 a tiro
+C 0xB2EE quedan casillas del borde?
+L 0xB2F5 borde_mas_propia_lejos_6
+C 0xB2F5 puntos de este borde
+C 0xB2FA puntos de este borde
+C 0xB2FE es cero?
+C 0xB2FF nada mas que mirar
+L 0xB305 borde_mas_propia_lejos_7
+C 0xB305 quedan casillas del borde?
+L 0xB30A borde_mas_pegado  La casilla de al lado de la esquina esta vacia
+C 0xB30C un paso mas en esa direccion
+C 0xB30E vacia?
+L 0xB319 borde_mas_pegado_2
+C 0xB31B un paso mas en esa direccion
+L 0xB31C borde_mas_pegado_3
+C 0xB31D es del +1?
+C 0xB320 una mas en la cuenta
+C 0xB321 cinco propias seguidas y un hueco
+C 0xB323 como esta la esquina: 0 y 3 cogida, 2 a tiro
+C 0xB32B un paso mas en esa direccion
+C 0xB32D vacia?
+C 0xB32E nada mas que mirar
+C 0xB32F puede jugar alguien ahi?
+C 0xB333 como esta la esquina: 0 y 3 cogida, 2 a tiro
+C 0xB339 hacia donde van los dos bordes
+C 0xB340 puede jugar alguien ahi?
+L 0xB34D borde_mas_pegado_4
+C 0xB34D puntos de este borde
+C 0xB350 diez puntos menos
+C 0xB353 puntos de este borde
+L 0xB357 borde_mas_pegado_5
+C 0xB359 la de al lado, en esa direccion
+C 0xB35A puede jugar alguien ahi?
+C 0xB364 a quien le toca: 01 o FF
+L 0xB369 borde_mas_pegado_6
+C 0xB369 puntos de este borde
+C 0xB36C siete puntos
+C 0xB36E puntos de este borde
+L 0xB372 borde_mas_vacio
+L 0xB375 borde_mas_vacio_2
+C 0xB377 un paso mas en esa direccion
+L 0xB378 borde_mas_vacio_3
+C 0xB379 vacia?
+C 0xB37C cuantos huecos seguidos
+C 0xB37D otra
+L 0xB381 borde_mas_vacio_4
+C 0xB381 puntos de este borde
+C 0xB384 un punto por hueco
+C 0xB385 puntos de este borde
+L 0xB38A borde_mas_vacio_5
+C 0xB38C un paso mas en esa direccion
+C 0xB38E vacia?
+C 0xB391 una mas en la cuenta
+C 0xB392 otra
+L 0xB395 borde_mas_vacio_6
+C 0xB395 quedan casillas del borde?
+L 0xB398 borde_mas_suma
+C 0xB398 puntos de este borde
+C 0xB39C puntos de este borde
+L 0xB3A0 salta_linea  Salta las fichas B seguidas; Z si despues hay una del otro
+L 0xB3A6 salta_linea_2
+L 0xB3AF esquina_del_menos  La esquina es del -1, o esta a punto de serlo
+C 0xB3AF como esta la esquina
+C 0xB3B5 puntos de este borde
+C 0xB3B8 positivo: nada
+C 0xB3BB al total
+C 0xB3BE puntos de bordes y esquinas
+C 0xB3C4 y al de bordes seguros, sin signo
+C 0xB3C7 bordes seguros
+L 0xB3CB borde_desde_esquina_menos
+C 0xB3CB se empieza de cero
+C 0xB3CC se empieza con -4
+C 0xB3CF puntos de este borde
+C 0xB3D3 las cuentas, a salvo
+C 0xB3D4 la direccion, a salvo
+C 0xB3D6 la casilla, a salvo
+C 0xB3DA la casilla, otra vez
+C 0xB3DB la direccion
+C 0xB3DC las cuentas
+L 0xB3DE borde_menos  Como 0xB24A, para el -1
+C 0xB3DE hacia donde van los dos bordes
+C 0xB3E2 seis casillas
+L 0xB3EB borde_menos_seguras
+C 0xB3ED un paso mas en esa direccion
+C 0xB3F5 otra
+L 0xB3F9 borde_menos_seguras_2
+L 0xB3FD borde_menos_2
+C 0xB400 la de al lado, en esa direccion
+C 0xB402 es del +1?
+C 0xB409 como esta la esquina: 0 y 3 cogida, 2 a tiro
+C 0xB40D una mas en la cuenta
+L 0xB40E borde_menos_propias
+C 0xB410 un paso mas en esa direccion
+C 0xB412 es del -1?
+C 0xB415 una mas en la cuenta
+C 0xB416 otra
+L 0xB419 borde_menos_fin_propias
+C 0xB419 puntos de este borde
+C 0xB41E puntos de este borde
+L 0xB423 borde_menos_tras
+C 0xB424 vacia?
+C 0xB429 quedan casillas del borde?
+L 0xB42E borde_menos_del_otro
+C 0xB42E una mas en la cuenta
+L 0xB42F borde_menos_del_otro_2
+C 0xB431 un paso mas en esa direccion
+L 0xB432 borde_menos_del_otro_3
+C 0xB433 es del +1?
+C 0xB436 una mas en la cuenta
+C 0xB437 otra
+L 0xB43A borde_menos_hueco
+C 0xB43D quedan casillas del borde?
+C 0xB441 puede jugar alguien ahi?
+C 0xB447 puntos de este borde
+C 0xB44C peso 4: puntos de salida de un borde
+C 0xB44F puntos de este borde
+L 0xB453 borde_menos_propia_lejos
+C 0xB453 como esta la esquina: 0 y 3 cogida, 2 a tiro
+C 0xB457 puntos de este borde
+C 0xB45D puntos de este borde
+L 0xB464 borde_menos_propia_lejos_2
+C 0xB466 puntos de este borde
+L 0xB46D borde_menos_propia_lejos_3
+C 0xB46F un paso mas en esa direccion
+C 0xB471 es del -1?
+C 0xB474 una mas en la cuenta
+L 0xB475 borde_menos_propia_lejos_4
+C 0xB475 otra
+L 0xB478 borde_menos_propia_lejos_5
+C 0xB478 como esta la esquina: 0 y 3 cogida, 2 a tiro
+C 0xB47E como esta la esquina: 0 y 3 cogida, 2 a tiro
+C 0xB485 quedan casillas del borde?
+L 0xB48C borde_menos_propia_lejos_6
+C 0xB48C puntos de este borde
+C 0xB491 puntos de este borde
+C 0xB495 es cero?
+C 0xB496 nada mas que mirar
+L 0xB49C borde_menos_propia_lejos_7
+C 0xB49C quedan casillas del borde?
+L 0xB4A1 borde_menos_pegado
+C 0xB4A3 un paso mas en esa direccion
+C 0xB4A5 vacia?
+L 0xB4B0 borde_menos_pegado_2
+C 0xB4B2 un paso mas en esa direccion
+L 0xB4B3 borde_menos_pegado_3
+C 0xB4B4 es del -1?
+C 0xB4B7 una mas en la cuenta
+C 0xB4B8 otra
+C 0xB4BA como esta la esquina: 0 y 3 cogida, 2 a tiro
+C 0xB4C2 un paso mas en esa direccion
+C 0xB4C4 vacia?
+C 0xB4C5 nada mas que mirar
+C 0xB4C6 puede jugar alguien ahi?
+C 0xB4CA como esta la esquina: 0 y 3 cogida, 2 a tiro
+C 0xB4D0 hacia donde van los dos bordes
+C 0xB4D7 puede jugar alguien ahi?
+L 0xB4E4 borde_menos_pegado_4
+C 0xB4E4 puntos de este borde
+C 0xB4E7 diez puntos menos para el -1
+C 0xB4EA puntos de este borde
+L 0xB4EE borde_menos_pegado_5
+C 0xB4F0 la de al lado, en esa direccion
+C 0xB4F1 puede jugar alguien ahi?
+C 0xB4FB a quien le toca: 01 o FF
+L 0xB500 borde_menos_pegado_6
+C 0xB500 puntos de este borde
+C 0xB503 siete puntos
+C 0xB505 puntos de este borde
+L 0xB509 borde_menos_vacio
+L 0xB50C borde_menos_vacio_2
+C 0xB50E un paso mas en esa direccion
+L 0xB50F borde_menos_vacio_3
+C 0xB510 vacia?
+C 0xB513 una mas en la cuenta
+C 0xB514 otra
+L 0xB518 borde_menos_vacio_4
+C 0xB518 puntos de este borde
+C 0xB51C puntos de este borde
+L 0xB521 borde_menos_vacio_5
+C 0xB523 un paso mas en esa direccion
+C 0xB525 vacia?
+C 0xB528 una mas en la cuenta
+C 0xB529 otra
+L 0xB52C borde_menos_vacio_6
+C 0xB52C quedan casillas del borde?
+L 0xB52F borde_menos_suma
+C 0xB52F puntos de este borde
+C 0xB533 puntos de este borde
+L 0xB537 esquina_vacia  Nadie en la esquina: la puede coger alguien?
+C 0xB537 la casilla, a salvo
+C 0xB53A la direccion, a salvo
+C 0xB53B las marcas de esa casilla
+C 0xB540 la direccion
+C 0xB541 le toca al +1?
+C 0xB547 08: la puede coger el -1
+C 0xB54D como si ya fuera suya
+C 0xB550 y el +1, la podra coger?
+L 0xB55A esquina_vacia_menos
+C 0xB55A 02: la puede coger el +1
+C 0xB563 y el -1?
+L 0xB56B esquina_de_nadie
+C 0xB56B la casilla en diagonal a la esquina
+C 0xB56F la casilla, a salvo
+C 0xB570 la direccion, a salvo
+C 0xB571 las cuentas, a salvo
+C 0xB572 1 = casilla en diagonal
+C 0xB576 quien este ahi, la regala
+C 0xB579 las cuentas
+C 0xB57A la direccion
+C 0xB57B la casilla, otra vez
+C 0xB57C 1 = casilla en diagonal
+C 0xB581 un borde
+C 0xB586 y el otro
+L 0xB589 casilla_diagonal
+C 0xB58B vacia
+C 0xB58E como esta la esquina: 0 y 3 cogida, 2 a tiro
+C 0xB593 es del -1?
+C 0xB595 es del +1: lo que ganaria el -1 con la esquina
+C 0xB598 puntos de este borde
+C 0xB59B es cero?
+C 0xB5A0 0xE08B: 96, de 256
+C 0xB5A3 el producto; H es la parte entera
+C 0xB5A6 puntos de bordes y esquinas
+C 0xB5A9 en contra del +1
+C 0xB5AA puntos de bordes y esquinas
+C 0xB5AD bordes seguros
+C 0xB5B1 bordes seguros
+L 0xB5B5 casilla_diagonal_menos
+C 0xB5B8 puntos de este borde
+C 0xB5BB es cero?
+C 0xB5BE peso 150 de 256
+C 0xB5C1 H x L
+C 0xB5C4 puntos de bordes y esquinas
+C 0xB5C7 a favor del +1
+C 0xB5C8 puntos de bordes y esquinas
+C 0xB5CB bordes seguros
+C 0xB5CF bordes seguros
+L 0xB5D3 casilla_pegada_vacia  Una casilla junto a la esquina, vacia: jugar ahi vale la mitad
+C 0xB5D3 la casilla, a salvo
+C 0xB5D4 puede jugar alguien ahi?
+C 0xB5D7 la casilla, a salvo
+C 0xB5D8 su valor en 0xE480 y 0xE400
+C 0xB5DA la otra mitad del mapa
+C 0xB5DC la casilla, a salvo
+C 0xB5DF la casilla, otra vez
+C 0xB5E0 puede jugar el +1?
+C 0xB5E4 1 = casilla en diagonal
+L 0xB5EA casilla_pegada_vacia_2
+C 0xB5EC un paso mas en esa direccion
+C 0xB5EE es del +1?
+C 0xB5F1 y si no, del -1?
+L 0xB5F5 casilla_pegada_vacia_3
+C 0xB5F5 las cuentas, a salvo
+C 0xB5FA la mitad
+C 0xB600 suma de las jugadas del +1
+C 0xB603 fuera de la suma del +1
+C 0xB604 suma de las jugadas del +1
+C 0xB607 las cuentas
+L 0xB608 casilla_pegada_vacia_4
+C 0xB608 la casilla, otra vez
+C 0xB609 puede jugar alguien ahi?
+C 0xB60C y el -1?
+C 0xB60F 1 = casilla en diagonal
+L 0xB615 casilla_pegada_vacia_5
+C 0xB617 un paso mas en esa direccion
+C 0xB619 es del -1?
+L 0xB61F casilla_pegada_vacia_6
+C 0xB61F las cuentas, a salvo
+C 0xB624 la mitad
+C 0xB62A suma de las jugadas del -1
+C 0xB62D fuera de la suma del -1
+C 0xB62E suma de las jugadas del -1
+C 0xB631 las cuentas
+L 0xB633 casilla_pegada  La casilla del borde junto a una esquina vacia
+C 0xB635 la de al lado, en esa direccion
+C 0xB637 vacia
+C 0xB63B las cuentas, a salvo
+C 0xB63C cinco hasta la otra esquina
+L 0xB63F casilla_pegada_2
+C 0xB641 un paso mas en esa direccion
+C 0xB642 siguen siendo del mismo?
+C 0xB643 del mismo color?
+C 0xB646 otra
+C 0xB64A un paso mas en esa direccion
+C 0xB64B la otra esquina, tambien vacia?
+C 0xB64C vacia?
+C 0xB64F las cuentas
+L 0xB651 casilla_pegada_seis
+C 0xB651 seis seguidas: un punto
+C 0xB652 las cuentas
+C 0xB655 puntos de bordes y esquinas
+L 0xB659 casilla_pegada_seis_menos
+C 0xB659 puntos de bordes y esquinas
+L 0xB65D casilla_pegada_3
+C 0xB65F un paso mas en esa direccion
+C 0xB661 del mismo color?
+C 0xB666 un paso atras
+C 0xB667 las cuentas, a salvo
+C 0xB66E puede jugar alguien ahi?
+C 0xB672 las cuentas
+C 0xB675 es cero?
+L 0xB67F casilla_pegada_4
+C 0xB685 del mismo color?
+C 0xB68A un paso atras
+C 0xB68C del mismo color?
+C 0xB697 del mismo color?
+L 0xB69A casilla_pegada_nada
+C 0xB69A las cuentas
+L 0xB69C casilla_pegada_media
+C 0xB69C dos puntos
+L 0xB6A3 casilla_pegada_cinco
+C 0xB6A3 cinco
+L 0xB6A8 casilla_pegada_diez
+C 0xB6A8 diez
+L 0xB6AB casilla_pegada_resta
+C 0xB6AB una mas
+C 0xB6AC las cuentas
+C 0xB6AD puntos de bordes y esquinas
+C 0xB6B2 en contra del +1
+C 0xB6B3 puntos de bordes y esquinas
+L 0xB6B7 casilla_pegada_suma
+C 0xB6B7 en contra del -1
+C 0xB6B8 puntos de bordes y esquinas
+L 0xB6BC casilla_pegada_con_hueco  Un hueco y luego otra del mismo
+C 0xB6BE un paso atras
+C 0xB6BF la casilla, a salvo
+L 0xB6C0 casilla_pegada_con_hueco_2
+C 0xB6C2 un paso mas en esa direccion
+C 0xB6C4 del mismo color?
+C 0xB6C7 del otro color?
+L 0xB6CA casilla_pegada_con_hueco_3
+C 0xB6CC un paso mas en esa direccion
+C 0xB6CE del otro color?
+C 0xB6D4 la casilla, otra vez
+C 0xB6D5 peso 5
+L 0xB6DA casilla_pegada_con_hueco_4
+C 0xB6DA la casilla, otra vez
+L 0xB6E1 casilla_pegada_con_hueco_5
+C 0xB6E1 la casilla, otra vez
+C 0xB6E2 puede jugar alguien en el hueco?
+C 0xB6E5 nadie
+C 0xB6F3 a quien le toca: 01 o FF
+L 0xB6F9 casilla_pegada_a_favor
+C 0xB6F9 dos puntos por casilla, y cuatro
+C 0xB6FD puntos de bordes y esquinas
+C 0xB700 peso 4: puntos de salida de un borde
+C 0xB703 puntos de bordes y esquinas
+C 0xB706 las cuentas
+L 0xB708 casilla_pegada_a_favor_2
+C 0xB709 las cuentas
+C 0xB70A es cero?
+C 0xB70B nada mas que mirar
+C 0xB70F puntos de bordes y esquinas
+C 0xB712 peso 5
+C 0xB715 puntos de bordes y esquinas
+L 0xB719 casilla_pegada_a_favor_3
+C 0xB719 puntos de bordes y esquinas
+L 0xB71D casilla_pegada_al_mas
+C 0xB725 a quien le toca: 01 o FF
+L 0xB72B casilla_pegada_en_contra
+C 0xB731 puntos de bordes y esquinas
+C 0xB734 peso 4: puntos de salida de un borde
+C 0xB737 puntos de bordes y esquinas
+C 0xB73A las cuentas
+L 0xB73C casilla_pegada_en_contra_2
+C 0xB73D las cuentas
+C 0xB73E es cero?
+C 0xB73F nada mas que mirar
+C 0xB743 puntos de bordes y esquinas
+C 0xB746 peso 5
+C 0xB749 puntos de bordes y esquinas
+L 0xB74D casilla_pegada_en_contra_3
+C 0xB74D puntos de bordes y esquinas
+L 0xB751 mira_borde  Los huecos de un borde: los que quedan entre dos del mismo color, y los que estan solos
+C 0xB752 es cero?
+C 0xB753 solo hacia delante: cada borde, una vez
+C 0xB757 vacia?
+L 0xB75B mira_borde_2
+C 0xB75D un paso mas en esa direccion
+C 0xB75F vacia?
+C 0xB762 otra
+L 0xB765 mira_borde_hueco
+C 0xB769 un paso mas en esa direccion
+C 0xB76B vacia?
+C 0xB76E el mismo color a los dos lados?
+C 0xB775 del +1: un punto menos
+C 0xB778 otra
+L 0xB77B mira_borde_menos
+C 0xB77B del -1: un punto mas
+C 0xB77E otra
+L 0xB781 mira_borde_otro
+C 0xB782 otra
+L 0xB785 mira_borde_doble
+C 0xB787 un paso atras
+L 0xB78F mira_borde_vacio
+L 0xB791 mira_borde_vacio_2
+C 0xB793 un paso mas en esa direccion
+C 0xB795 vacia?
+C 0xB79B tres huecos seguidos: jugar en el de en medio vale mas
+C 0xB79E un paso atras
+C 0xB79F el mapa de marcas
+C 0xB7A3 puede el +1?
+C 0xB7A8 cinco dieciseisavos mas
+C 0xB7AA a la mitad
+C 0xB7AC mas lo que ya tenia
+C 0xB7AD a la mitad
+C 0xB7AF a la mitad
+C 0xB7B2 mas lo que ya tenia
+C 0xB7B3 anotado en el mapa
+C 0xB7B4 suma de las jugadas del +1
+C 0xB7B7 a la suma del +1
+C 0xB7B8 suma de las jugadas del +1
+L 0xB7BB mira_borde_vacio_3
+C 0xB7BB puede el -1?
+C 0xB7BF la otra mitad del mapa
+C 0xB7C2 a la mitad
+C 0xB7C4 a la mitad
+C 0xB7C6 mas lo que ya tenia
+C 0xB7C7 a la mitad
+C 0xB7C9 a la mitad
+C 0xB7CC mas lo que ya tenia
+C 0xB7CD anotado en el mapa
+C 0xB7CE suma de las jugadas del -1
+C 0xB7D1 a la suma del -1
+C 0xB7D2 suma de las jugadas del -1
+L 0xB7D5 mira_borde_vacio_4
+C 0xB7D5 la casilla, otra vez
+L 0xB7D6 mira_borde_vacio_5
+C 0xB7D8 otra
+L 0xB7DB mira_borde_ficha
+C 0xB7E6 un paso atras
+C 0xB7E7 la casilla, a salvo
+L 0xB7E8 mira_borde_ficha_2
+C 0xB7EA un paso mas en esa direccion
+C 0xB7EC vacia?
+C 0xB7F0 otra
+L 0xB7F2 mira_borde_ficha_3
+C 0xB7F3 las cuentas, a salvo
+C 0xB7F7 las cuentas
+C 0xB7F8 la casilla, otra vez
+C 0xB7FC es cero?
+C 0xB7FD nada mas que mirar
+L 0xB801 junto_a_ficha  Un hueco junto a una ficha del borde: vale mas para el contrario y menos para el dueno
+C 0xB801 el mapa de marcas
+C 0xB805 una mas
+C 0xB806 la ficha es del -1
+C 0xB808 solo puede el +1?
+C 0xB80D la mitad mas
+C 0xB810 mas lo que ya tenia
+C 0xB811 anotado en el mapa
+C 0xB812 suma de las jugadas del +1
+C 0xB816 suma de las jugadas del +1
+C 0xB819 de vuelta al tablero
+L 0xB81C junto_a_ficha_2
+C 0xB81C puede el -1?
+C 0xB820 la otra mitad del mapa
+C 0xB823 a la mitad
+C 0xB825 a la mitad
+C 0xB827 mas lo que ya tenia
+C 0xB828 a la mitad
+C 0xB82B cinco octavos menos
+C 0xB82D anotado en el mapa
+C 0xB82E suma de las jugadas del -1
+C 0xB832 suma de las jugadas del -1
+L 0xB835 junto_a_ficha_fin
+C 0xB835 de vuelta al tablero
+C 0xB837 la primera mitad
+L 0xB83A junto_a_ficha_menos
+C 0xB83A puede el +1?
+C 0xB83F a la mitad
+C 0xB841 a la mitad
+C 0xB843 mas lo que ya tenia
+C 0xB844 a la mitad
+C 0xB847 cinco octavos menos
+C 0xB849 anotado en el mapa
+C 0xB84A suma de las jugadas del +1
+C 0xB84E suma de las jugadas del +1
+C 0xB851 de vuelta al tablero
+L 0xB854 junto_a_ficha_menos_2
+C 0xB854 solo puede el -1?
+C 0xB858 la otra mitad del mapa
+C 0xB85B a la mitad
+C 0xB85D la mitad mas
+C 0xB85E mas lo que ya tenia
+C 0xB85F anotado en el mapa
+C 0xB860 suma de las jugadas del -1
+C 0xB864 suma de las jugadas del -1
+L 0xB867 junto_a_ficha_menos_fin
+C 0xB867 de vuelta al tablero
+C 0xB869 la primera mitad
+B 0xB86C ===== LINEAS =====
+L 0xB86C alcanza_mas  Z si el +1 llegara a esa esquina: hay una linea de fichas del otro que la une con una suya, aunque falte una casilla
+C 0xB86C por un borde
+C 0xB86F la de al lado, en esa direccion
+C 0xB871 es del -1?
+C 0xB876 por el otro
+C 0xB879 la de al lado, en esa direccion
+C 0xB87B es del -1?
+C 0xB880 por la diagonal
+C 0xB886 es del -1?
+C 0xB887 nada mas que mirar
+L 0xB888 alcanza_mas_linea
+C 0xB88A un paso mas en esa direccion
+C 0xB88B sigue siendo del otro?
+C 0xB88C es del -1?
+C 0xB88F y si no, del +1?
+C 0xB891 hueco o borde: no
+L 0xB892 alcanza_mas_linea_2
+C 0xB894 un paso mas en esa direccion
+C 0xB896 las suyas de detras
+C 0xB89B un hueco despues: se puede deshacer
+C 0xB89E un paso mas en esa direccion
+L 0xB8A2 alcanza_menos  Lo mismo para el -1
+C 0xB8A5 la de al lado, en esa direccion
+C 0xB8A7 es del +1?
+C 0xB8AF la de al lado, en esa direccion
+C 0xB8B1 es del +1?
+C 0xB8BC es del +1?
+C 0xB8BD nada mas que mirar
+L 0xB8BE alcanza_menos_linea
+C 0xB8C0 un paso mas en esa direccion
+C 0xB8C2 es del +1?
+C 0xB8C5 y si no, del -1?
+C 0xB8C7 nada mas que mirar
+L 0xB8C8 alcanza_menos_linea_2
+C 0xB8CA un paso mas en esa direccion
+C 0xB8CC es del -1?
+C 0xB8D4 un paso mas en esa direccion
+L 0xB8D8 cuanto_expuesta  Una ficha del color D: E prima = en cuantas direcciones tiene un hueco; D prima = por cuantas le pueden dar la vuelta
+C 0xB8D8 el otro juego de registros
+C 0xB8D9 las dos cuentas, a cero
+C 0xB8DC el otro juego de registros
+C 0xB8DF la de la izquierda
+C 0xB8E2 y la de la derecha: hay algun hueco?
+C 0xB8E5 el otro juego de registros
+C 0xB8E7 el otro juego de registros
+C 0xB8E8 mas lo que ya tenia
+C 0xB8E9 el hueco esta a la izquierda
+L 0xB8EC expuesta_izquierda
+C 0xB8ED sigue siendo de su color?
+C 0xB8EE del mismo color?
+C 0xB8F1 del otro color?
+C 0xB8F2 acaba en el borde o en un hueco
+C 0xB8F4 el otro juego de registros
+C 0xB8F5 en una del otro: se le puede dar la vuelta
+C 0xB8F6 el otro juego de registros
+C 0xB8F9 desde ese hueco: se apunta
+L 0xB8FC expuesta_derecha
+L 0xB8FE expuesta_derecha_2
+C 0xB8FE del mismo color?
+C 0xB901 del otro color?
+C 0xB904 el otro juego de registros
+C 0xB905 se le puede dar la vuelta
+C 0xB906 el otro juego de registros
+C 0xB909 la casilla, a salvo
+L 0xB90A expuesta_vertical
+C 0xB90A en las filas 1 y 8 solo cuenta la horizontal
+C 0xB912 diagonal, vertical y la otra diagonal
+C 0xB919 la de al lado, por el otro lado
+C 0xB91D hay un hueco en una de las dos puntas
+C 0xB924 la de al lado, por el otro lado
+C 0xB92F la de al lado, por el otro lado
+L 0xB936 expuesta_reparte
+C 0xB936 el otro juego de registros
+C 0xB938 el otro juego de registros
+C 0xB939 no hay por donde
+C 0xB93A nada mas que mirar
+C 0xB93B 0xE480 si es del +1: la come el -1
+C 0xB941 0xE400 si es del -1
+L 0xB943 expuesta_reparte_2
+C 0xB944 12 puntos por una linea, 6 por dos, 4 por tres y 3 por cuatro
+L 0xB954 expuesta_reparte_3
+C 0xB954 el hueco
+C 0xB957 comer ahi vale eso mas
+C 0xB958 anotado en el mapa
+C 0xB959 otra
+L 0xB95C expuesta_en_el_borde
+L 0xB95F expuesta_linea  Una direccion D: hacia el lado que no tiene hueco
+C 0xB95F el otro juego de registros
+C 0xB961 el otro juego de registros
+C 0xB962 mas lo que ya tenia
+L 0xB966 expuesta_linea_atras
+C 0xB968 un paso atras
+C 0xB96A del mismo color?
+C 0xB96D del otro color?
+C 0xB96E no acaba en una del otro
+C 0xB971 la de al lado, en esa direccion
+C 0xB972 la vuelta, a IY, para dejar el hueco en la pila
+C 0xB974 la casilla, a salvo
+C 0xB975 el otro juego de registros
+C 0xB977 el otro juego de registros
+L 0xB97A expuesta_linea_delante
+C 0xB97C un paso mas en esa direccion
+L 0xB97E expuesta_linea_delante_2
+C 0xB97E del mismo color?
+C 0xB981 del otro color?
+C 0xB982 nada mas que mirar
+C 0xB985 la de al lado, por el otro lado
+C 0xB988 la casilla, a salvo
+C 0xB989 el otro juego de registros
+C 0xB98B el otro juego de registros
+L 0xB98E alrededor  Mira los ocho vecinos de un hueco. H y L prima = lineas que come cada uno; B y C, huecos vecinos; D y E, lo que valen sus fichas
+C 0xB98E el otro juego de registros
+C 0xB98F las primeras fichas de cada linea del -1
+C 0xB997 y las del +1
+C 0xB9A6 el otro juego de registros
+C 0xB9AA columna A: nada a la izquierda
+C 0xB9AE izquierda
+C 0xB9B4 arriba a la izquierda
+C 0xB9B9 el borde del tablero?
+L 0xB9C0 alrededor_arriba
+C 0xB9C1 arriba
+C 0xB9C7 el borde del tablero?
+C 0xB9CE arriba a la derecha
+C 0xB9D2 el borde del tablero?
+L 0xB9D9 alrededor_derecha
+C 0xB9DC columna H
+C 0xB9E0 derecha
+C 0xB9E6 abajo a la derecha
+C 0xB9EB el borde del tablero?
+C 0xB9ED nada mas que mirar
+L 0xB9F1 alrededor_abajo
+C 0xB9F1 abajo
+C 0xB9F5 la de al lado, en esa direccion
+C 0xB9F8 el borde del tablero?
+C 0xB9FA nada mas que mirar
+C 0xB9FE abajo a la izquierda
+C 0xBA01 el borde del tablero?
+C 0xBA03 nada mas que mirar
+L 0xBA05 vecino
+C 0xBA05 es cero?
+C 0xBA06 hay ficha
+C 0xBA08 el otro juego de registros
+C 0xBA09 un hueco mas
+C 0xBA0A una mas
+C 0xBA0B el otro juego de registros
+C 0xBA0C puede jugar alguien en el?
+C 0xBA10 la otra mitad del mapa
+C 0xBA13 de vuelta al tablero
+C 0xBA15 la primera mitad
+C 0xBA17 el otro juego de registros
+C 0xBA1A el +1: cuenta doble
+C 0xBA1B y se marca
+L 0xBA1D vecino_hueco
+C 0xBA1D es cero?
+C 0xBA20 el -1
+L 0xBA23 vecino_hueco_2
+C 0xBA23 el otro juego de registros
+L 0xBA25 vecino_ficha
+C 0xBA28 es del +1
+C 0xBA2A el otro juego de registros
+C 0xBA2B bit 7: hay fichas del otro al lado
+C 0xBA2D el otro juego de registros
+C 0xBA2E el mapa de marcas
+C 0xBA30 0xE380: se le puede dar la vuelta?
+C 0xBA33 de vuelta al tablero
+C 0xBA35 la primera mitad
+C 0xBA37 es cero?
+C 0xBA38 nada mas que mirar
+C 0xBA39 el mapa de valores
+C 0xBA3B la otra mitad del mapa
+C 0xBA3E la primera mitad
+C 0xBA40 de vuelta al tablero
+C 0xBA42 a la lista
+L 0xBA47 vecino_linea_menos
+C 0xBA47 el mapa de marcas
+C 0xBA4A marcas 04 y 20: esta descubierta
+C 0xBA4E el mapa de valores
+C 0xBA50 la otra mitad del mapa
+C 0xBA53 suma lo que vale
+C 0xBA55 la primera mitad
+L 0xBA57 vecino_linea_menos_2
+C 0xBA57 de vuelta al tablero
+L 0xBA59 vecino_linea_menos_3
+C 0xBA5B un paso mas en esa direccion
+C 0xBA5D es del -1?
+C 0xBA60 y si no, del +1?
+C 0xBA62 no acaba en una propia
+C 0xBA64 el otro juego de registros
+C 0xBA67 una linea que come el +1
+C 0xBA68 el otro juego de registros
+L 0xBA6C vecino_mas
+C 0xBA6C el otro juego de registros
+C 0xBA6D la otra mitad del mapa
+C 0xBA6F el otro juego de registros
+C 0xBA70 el mapa de marcas
+C 0xBA72 la otra mitad del mapa
+C 0xBA75 de vuelta al tablero
+C 0xBA77 la primera mitad
+C 0xBA79 es cero?
+C 0xBA7A nada mas que mirar
+C 0xBA7B el mapa de valores
+C 0xBA7D la otra mitad del mapa
+C 0xBA80 la primera mitad
+C 0xBA82 de vuelta al tablero
+L 0xBA89 vecino_linea_mas
+C 0xBA89 el mapa de marcas
+C 0xBA8C marcas 01 y 10
+C 0xBA90 el mapa de valores
+C 0xBA92 la otra mitad del mapa
+C 0xBA95 mas lo que ya tenia
+C 0xBA97 la primera mitad
+L 0xBA99 vecino_linea_mas_2
+C 0xBA99 de vuelta al tablero
+L 0xBA9B vecino_linea_mas_3
+C 0xBA9D un paso mas en esa direccion
+C 0xBA9F es del +1?
+C 0xBAA2 y si no, del -1?
+C 0xBAA4 nada mas que mirar
+C 0xBAA6 el otro juego de registros
+C 0xBAA9 una linea que come el -1
+C 0xBAAA el otro juego de registros
+L 0xBAAE quien_puede  Bit 1: el +1 puede jugar en L; bit 3: el -1. Z si nadie
+C 0xBAAE el mapa de marcas
+C 0xBAB1 de vuelta al tablero
+B 0xBAB6 ===== CUENTAS =====
+L 0xBAB6 multiplica  HL = H x L
+L 0xBABC multiplica_bucle
+C 0xBABD el bit que sale manda sumar
+L 0xBAC0 multiplica_sigue
+C 0xBAC0 otra
+L 0xBAC3 puntos_del_bando  L = la suma de sus jugadas; H = lo expuesto del otro. HL = los puntos, por 256. A = a que bando pertenecen
+C 0xBAC4 la casilla, a salvo
+C 0xBAC5 la casilla, a salvo
+C 0xBAC6 48
+C 0xBAC8 48 x jugadas
+C 0xBACE 48 x expuestas
+C 0xBAD1 la direccion
+C 0xBAD2 la suma
+C 0xBAD4 jugadas x expuestas
+C 0xBAD7 quince cifras
+C 0xBAD9 la raiz cuadrada
+C 0xBADC la casilla, otra vez
+C 0xBADD y las tres cosas juntas
+C 0xBADF 0xE08C: 350
+C 0xBAE3 le toca a este bando?
+C 0xBAE9 no: 350 menos
+L 0xBAED puntos_le_toca
+C 0xBAED si: 350 mas
+L 0xBAEE puntos_minimo
+C 0xBAEF se ha pasado por debajo de cero?
+C 0xBAF3 es cero?
+L 0xBAF6 puntos_256
+C 0xBAF6 como minimo, 256
+L 0xBAF9 puntos_curva
+C 0xBAF9 la casilla, a salvo
+C 0xBAFA 0xE08F: 64
+C 0xBAFD 64 x la parte alta... el producto de H y 64
+C 0xBB01 ocho cifras
+C 0xBB03 la raiz de todo
+C 0xBB07 0xE08E: 48
+C 0xBB0A 48 x la raiz
+C 0xBB0D la direccion
+C 0xBB0F los bordes seguros de las esquinas
+C 0xBB13 no hay
+C 0xBB14 con ellos, los puntos menguan
+C 0xBB17 HL x (256 - 2 x bordes) / 256: solo cuenta H
+L 0xBB1B raiz  BC = la raiz cuadrada de HL, con A cifras binarias
+C 0xBB1B la casilla, a salvo
+C 0xBB1E el resto
+C 0xBB21 el resultado
+L 0xBB24 raiz_bucle
+C 0xBB24 dos bits mas del numero
+C 0xBB2C el resultado, por dos
+C 0xBB32 prueba con el doble mas uno
+C 0xBB39 cabe?
+C 0xBB3D no: ese bit es cero
+L 0xBB3F raiz_sigue
+B 0xBB43 ===== FICHAS SEGURAS =====
+L 0xBB43 marca_a_medias
+C 0xBB44 solo la marca baja: segura mientras no se llene la linea
+L 0xBB49 marca_linea  Enciende B en el mapa 0xE100 a todas las C seguidas
+L 0xBB4A marca_linea_2
+C 0xBB4B del mismo color?
+C 0xBB4C se acabaron
+C 0xBB4E una marca por direccion
+C 0xBB50 anotado en el mapa
+C 0xBB54 un paso mas en esa direccion
+L 0xBB57 recorre_linea  Una linea entera en la direccion D: que fichas no se pueden comer por ahi. E = la marca, en los dos medios bytes
+C 0xBB58 vacia?
+C 0xBB59 empieza en un hueco
+C 0xBB5C las que tocan el borde, seguras
+C 0xBB5F toda la linea es de un color
+C 0xBB61 nada mas que mirar
+C 0xBB62 es cero?
+C 0xBB63 un hueco detras
+L 0xBB66 recorre_linea_2
+C 0xBB68 un paso mas en esa direccion
+C 0xBB6A vacia?
+C 0xBB6B hay algun hueco mas alla?
+C 0xBB6D el borde del tablero?
+C 0xBB71 ninguno: la linea esta llena, todas seguras
+L 0xBB72 recorre_linea_llena
+C 0xBB76 el borde del tablero?
+L 0xBB7B recorre_linea_abierta
+L 0xBB7D recorre_linea_3
+C 0xBB7D el borde del tablero?
+C 0xBB7F nada mas que mirar
+C 0xBB80 es cero?
+L 0xBB85 recorre_linea_4
+C 0xBB87 un paso mas en esa direccion
+C 0xBB89 del mismo color?
+C 0xBB8C es cero?
+C 0xBB8D detras hay un hueco
+C 0xBB90 llega al otro borde
+C 0xBB94 entre dos del contrario: a medias
+L 0xBB99 recorre_linea_hueco
+C 0xBB9B un paso mas en esa direccion
+C 0xBB9D vacia?
+C 0xBB9E mas huecos
+C 0xBBA0 el borde del tablero?
+C 0xBBA2 nada mas que mirar
+L 0xBBA5 recorre_linea_5
+C 0xBBA7 un paso mas en esa direccion
+C 0xBBA9 del mismo color?
+C 0xBBAC un grupo con hueco a los dos lados: nada
+C 0xBBAF el borde del tablero?
+L 0xBBB6 lineas_por_filas  Las lineas que salen de cada fila
+L 0xBBBA lineas_por_columnas  Las lineas que salen de cada columna
+L 0xBBBC lineas_desde_a1
+C 0xBBBC A-1 en el tablero del motor
+C 0xBBBF la casilla, a salvo
+C 0xBBC0 las cuentas, a salvo
+C 0xBBC4 las cuentas
+C 0xBBC5 la casilla, otra vez
+L 0xBBC6 lineas_siete
+C 0xBBC6 siete mas
+L 0xBBC8 lineas_siguiente
+C 0xBBCB la casilla, a salvo
+C 0xBBCC las cuentas, a salvo
+C 0xBBD0 las cuentas
+C 0xBBD1 la casilla, otra vez
+C 0xBBD2 otra
+L 0xBBD5 fichas_seguras  Marca cada ficha por las cuatro direcciones y suma: 2 si es segura en todas, 1 si lo es a medias. En IY, con el signo de quien la tiene
+C 0xBBD5 el mapa de marcas, a cero
+C 0xBBE2 filas: hacia la derecha, marca 1
+C 0xBBE8 columnas: hacia abajo, marca 2
+C 0xBBEE diagonal a la derecha, marca 4
+C 0xBBF4 y las que salen de la columna A
+C 0xBBFC diagonal a la izquierda, marca 8
+C 0xBC04 desde la A-1; el borde derecho hace de columna
+L 0xBC10 fichas_seguras_cuenta
+C 0xBC12 las ocho marcas?
+C 0xBC16 de quien es
+C 0xBC1B extiende el signo
+C 0xBC1D dos veces: vale 2
+L 0xBC23 fichas_seguras_medias
+C 0xBC23 solo las cuatro bajas
+C 0xBC30 vale 1
+L 0xBC32 fichas_seguras_sigue
+C 0xBC32 otra
+D 0xBC35 0xBEA7 libro  El libro de aperturas: 135 puntos. Cada uno, jugada y a donde lleva; si mueve el jugador puede haber varias y un 00 al final. 81 y 82 no son jugadas: dicen como girar el tablero a partir de ahi
+F 0xBC35 3
+D 0xBEA7 0xBF90 relleno_6  Relleno; en la otra version son FF
+F 0xBEA7 32
+B 0xBF90 ===== EL PARCHE DEL PRESUPUESTO =====
+L 0xBF90 gasta_posicion  Viene de 0x9F68, con las banderas de `cp b`. Descuenta una posicion; al llegar a cero saca de la busqueda con lo que haya
+C 0xBF90 las banderas, a salvo
+C 0xBF92 lo que queda
+C 0xBF96 posiciones que quedan por mirar
+C 0xBF99 cero?
+C 0xBF9D se queda en 1: la siguiente tambien corta
+C 0xBFA0 posiciones que quedan por mirar
+C 0xBFA4 A, otra vez
+C 0xBFA5 sale del bucle de casillas, no a 0x9F6B
+L 0xBFA6 gasta_posicion_sigue
+C 0xBFA7 A, otra vez
+C 0xBFA8 los dos saltos que habia en 0x9F68: no mejora
+C 0xBFAE mejora: se apunta
+L 0xBFB1 apaga_pista
+C 0xBFB1 estado de la partida
+C 0xBFB4 bit 7
+C 0xBFB6 su casilla
+D 0xBFBA 0xC000 relleno_7  Relleno; en la otra version son FF, salvo dos bytes
+F 0xBFBA 32

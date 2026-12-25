@@ -1,0 +1,80 @@
+0x48BC	WINNER	Ganan	Winner
+0x48C2	BLACK!	¡las negras!	Black!
+0x48C9	WHITE!	¡las blancas!	White!
+0x48D0	PLAYER!	¡el jugador!	the player!
+0x48D7	CPU!	¡el ordenador!	the computer!
+0x4DA8	CANCEL!	¡Anulada!	Cancelled!
+0x560E	BLACK	Negras	Black
+0x5613	WHITE	Blancas	White
+0x5622	SELECT	Elige	Select
+0x5665	YOU	(sin uso) Tú	(unused) You
+0x5669	ARE	(sin uso) Estás	(unused) Are
+0x566C	PASS !!	¡¡Pasa!!	Pass!!
+0x5673	MOMENT	momento	moment
+0x567C	WAIT A	Espera un	Wait a
+0x5687	THE END	Fin	The end
+0x56A6	HINT!	¡Pista!	Hint!
+0x56C0	GOOD!	¡Bien!	Good!
+0x56C7	DRAW	Empate	Draw
+0x56CE	FAIR!	¡Regular!	Fair!
+0x56D5	POOR!	¡Flojo!	Poor!
+0x58B9	MOVE	Jugada	Move
+0x58C0	LEVEL	Nivel	Level
+0x58C5	PLAYER1	Jugador 1	Player 1
+0x58CC	PLAYER2	Jugador 2	Player 2
+0x58D3	MOVE	Mueve	Move
+0x58D7	NOW!	¡ya!	now!
+0x58DF	HIT	(sin uso) Pulsa	(unused) Hit
+0x58E4	TRY	Prueba	Try
+0x58E7	AGAIN	otra vez	again
+0x58EC	PLAYER	Jugador	Player
+0x58F2	CPU	Ordenador	Computer
+0x58F8	VERY	Muy	Very
+0x58FC	FOR	(sin uso) para	(unused) for
+0x58FF	START	(sin uso) empezar	(unused) start
+0x59D2	TIME	Tiempo	Time
+0x5C65	PLAY	¿Repetir	Play
+0x5C6D	BACK?	la partida?	back?
+0x5DF4	A-1	A-1 (la casilla)	A-1 (the square)
+0x5DF7	CHANGE?	¿Cambiar la jugada? (con MOVE delante)	Change the move? (with MOVE before it)
+0x5DFF	NO	No	No
+0x5E01	YES	Sí	Yes
+0x5E08	SELECT	(sin uso) Elige	(unused) Select
+0x5E13	HINT	(sin uso) Pista	(unused) Hint
+0x5E1B	CANCEL	(sin uso) Anular	(unused) Cancel
+0x73CC	MODOSHI	(sin uso) Volver atrás, en japonés	(unused) Take back, in Japanese
+0x73D3	HINT	(sin uso) Pista	(unused) Hint
+0x73E1	SELECT 1-8 ?  A-H ?	(sin uso) Elige: ¿1-8? ¿A-H?	(unused) Select: 1-8? A-H?
+0x78A5	PUSH 1 PLAY START BUTTON	Pulsa el botón para jugar uno	Push the button for a one-player game
+0x78C1	OR	o	or
+0x78C7	PUSH 2 PLAY START BUTTON	Pulsa el botón para jugar dos	Push the button for a two-player game
+0x80BD	1983 TSUKUDA ORIGINAL	1983 Tsukuda Original	1983 Tsukuda Original
+0x80D6	COPYRIGHT	Derechos de autor	Copyright
+0x80E0	1985 BY PONY INC.	1985, de Pony Inc.	1985 by Pony Inc.
+0x55EB*	1983	(sin uso) 1983	(unused) 1983
+0x55EF*	TSUKUDA ORIGINAL	(sin uso) Tsukuda Original	(unused) Tsukuda Original
+0x55FF*	HIT ANY KEY	(sin uso) Pulsa una tecla	(unused) Hit any key
+0x5618*	WHITE	(sin uso) Blancas	(unused) White
+0x561E*	COM2	(sin uso) Ordenador 2	(unused) Computer 2
+0x5628*	AUTO	(sin uso) Automático	(unused) Automatic
+0x562F*	S1	(sin uso) Botón 1	(unused) Button 1
+0x5631*	MANUAL	(sin uso) A mano	(unused) Manual
+0x5638*	S2	(sin uso) Botón 2	(unused) Button 2
+0x563A*	BLACK	(sin uso) Negras	(unused) Black
+0x5642*	WHITE	(sin uso) Blancas	(unused) White
+0x564A*	LEVEL1:8	(sin uso) Nivel de 1 a 8	(unused) Level 1 to 8
+0x5654*	TRY AGAIN	(sin uso) Prueba otra vez	(unused) Try again
+0x565E*	PASS	(sin uso) Paso	(unused) Pass
+0x5679*	ENT	(sin uso) (resto de una palabra)	(unused) (tail of a word)
+0x5682*	NKING	(sin uso) (resto de THINKING, pensando)	(unused) (tail of THINKING)
+0x569C*	PLAY BACK	(sin uso) Repetir la partida	(unused) Play back
+0x56AD*	YES	(sin uso) Sí	(unused) Yes
+0x56B2*	NO	(sin uso) No	(unused) No
+0x56B7*	EXCELLENT	(sin uso) Excelente	(unused) Excellent
+0x56DC*	YOUR SKILL	(sin uso) Tu habilidad	(unused) Your skill
+0x56E6*	RANKS	(sin uso) alcanza el grado	(unused) ranks
+0x56EC*	KYU	(sin uso) kyu (grado de aprendiz)	(unused) kyu (a learner's grade)
+0x56EF*	S1 OR S2	(sin uso) Botón 1 o botón 2	(unused) Button 1 or button 2
+0x56F7*	PUSH	(sin uso) Pulsa	(unused) Push
+0x56FB*	SECRET	(sin uso) Secreto	(unused) Secret
+0x5704*	V1;TSUOM	(sin uso) V1 TSUOM (sin saber qué es)	(unused) V1 TSUOM (meaning unknown)
